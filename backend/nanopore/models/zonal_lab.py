@@ -180,6 +180,14 @@ class ZonalLaboratory(models.Model):
     # Nanopore failed (information list): every run failed and the team decided not to re-run
     nanopore_rerun_not_planned = models.BooleanField("Nanopore re-run not planned", default=False)
     nanopore_rerun_not_planned_reason = models.CharField("Why no re-run is planned", max_length=255, blank=True)
+    # 1(a)/1(b): was the sputum received at all? No: nothing below is asked, only why (added Dec 2026)
+    sputum_received = models.ForeignKey(YesNo, on_delete=models.PROTECT, null=True, blank=True,
+                                        related_name="zonal_laboratory_sputum_received",
+                                        verbose_name="1(a). Sputum sample received in the laboratory?")
+    sputum_not_received_reason = models.ForeignKey("options.SputumNotReceivedReason", on_delete=models.PROTECT,
+                                                   null=True, blank=True, related_name="zonal_laboratory_not_received",
+                                                   verbose_name="1(b). Why was the sample not received?")
+    sputum_not_received_other = models.CharField("1(c). Other reason, specify", max_length=255, blank=True, default="")
     remarks = models.TextField(blank=True, null=True)
     
     # Auditing

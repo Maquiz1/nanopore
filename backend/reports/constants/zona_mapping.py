@@ -1,5 +1,9 @@
 # reports/constants.py
 ZONAL_DQ_FIELD_MAPPING = {
+# 1(a)-(c) sample received? (nanopore/sample_receipt.py)
+    "missing_sputum_received": ["sputum_received"],
+    "missing_sputum_not_received_reason": ["sputum_not_received_reason"],
+    "missing_sputum_not_received_other": ["sputum_not_received_other"],
 # Basic fields
     "missing_date_sputum_received": ["date_sputum_received"],
     "missing_unique_lab_no": ["unique_lab_no"],

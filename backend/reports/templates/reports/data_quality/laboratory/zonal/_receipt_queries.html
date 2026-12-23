@@ -1,0 +1,32 @@
+{# Zonal Lab 1(a)-(c) queries (sample received?), one accordion item each. Needs receipt_queries. #}
+{% load humanize %}
+{% for q in receipt_queries %}{% if q.count %}
+<div class="accordion-item">
+    <h2 class="accordion-header">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ q.key }}">
+            {{ q.label }} ({{ q.count|intcomma }})
+        </button>
+    </h2>
+    <div id="collapse-{{ q.key }}" class="accordion-collapse collapse">
+        <div class="accordion-body">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover table-bordered">
+                    <thead class="table-light"><tr><th>No.</th><th>PID</th><th>Lab No.</th><th>Zone</th><th>Site</th></tr></thead>
+                    <tbody>
+                        {% for item in q.items %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td><a href="{% url 'nanopore:zonal-laboratory-update' pk=item.id %}?section=reception&next={{ request.get_full_path|urlencode }}" class="text-primary fw-bold">{{ item.pid }}</a></td>
+                            <td>{{ item.lab_no|default:"—" }}</td>
+                            <td>{{ item.zone_name }}</td>
+                            <td>{{ item.site_name }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% include "reports/data_quality/_more_rows.html" with key=q.key shown=q.items|length total=q.count %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}{% endfor %}

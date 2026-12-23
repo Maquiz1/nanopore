@@ -16,13 +16,9 @@ User = get_user_model()
 PASSED, FAILED = "passed", "failed"
 OUTCOMES = ((PASSED, "Passed"), (FAILED, "Failed"))
 
-FAILURE_REASONS = (
-    ("low_dna", "Low DNA / poor library yield"),
-    ("flow_cell", "Flow cell problem (few active pores)"),
-    ("library", "Library preparation problem"),
-    ("contamination", "Contamination"),
-    ("other", "Other, specify"),
-)
+# The codes runs were saved with before the reasons became an option table (migration 0063)
+OLD_FAILURE_CODES = {"low_dna": 1, "flow_cell": 2, "library": 3, "contamination": 4, "other": 96}
+FAILURE_OTHER = 96
 
 
 class NanoporeRun(models.Model):
@@ -30,7 +26,9 @@ class NanoporeRun(models.Model):
     zonal_lab = models.ForeignKey("nanopore.ZonalLaboratory", on_delete=models.CASCADE, related_name="nanopore_runs")
     run_date = models.DateField()
     outcome = models.CharField(max_length=10, choices=OUTCOMES)  # from 21(e): Failed is a failed run, any other result passed
-    failure_reason = models.CharField(max_length=20, choices=FAILURE_REASONS, blank=True)
+    # Options > Nanopore Failure Reason Options in Django admin (value 96 = Other, specify)
+    failure_reason = models.ForeignKey("options.NanoporeFailureReason", on_delete=models.PROTECT, null=True, blank=True,
+                                       related_name="nanopore_runs", verbose_name="Why the run failed")
     failure_other = models.CharField(max_length=255, blank=True)
     # The lab's own run number, NN/YY: restarts each year (02/26, 30/26)
     run_number = models.CharField("Run number", max_length=7, validators=[RegexValidator(

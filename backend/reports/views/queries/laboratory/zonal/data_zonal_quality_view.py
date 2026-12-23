@@ -10,6 +10,7 @@ from django.urls import reverse
 from nanopore.zonal_sections import query_section
 
 from reports.services.zonal_dq import get_zonal_dq
+from reports.services.zonal_dq.problem_lists import query_label
 from reports.services.substudy_queries import substudy_query_qs, visible_queries
 from reports.views.queries.laboratory.query_pages import PREVIEW_ROWS, QueryPagesMixin
 
@@ -80,6 +81,10 @@ class ZonalDataQualityView(QueryPagesMixin, AnyFormAccessMixin, View):
             "total_issues": total_issues,
             **self.preview_context(zone_id, site_id),
             **problem_lists,
+            "receipt_queries": [
+                {"key": key, "label": query_label(key), "count": stats.get(key, 0), "items": problem_lists.get(key, [])}
+                for key in ("missing_sputum_received", "missing_sputum_not_received_reason", "missing_sputum_not_received_other")
+            ],
             "substudy_checks": [
                 (query, substudy_query_qs(request.user, query, zone_id, site_id).count())
                 for query in visible_queries(request.user)

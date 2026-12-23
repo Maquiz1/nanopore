@@ -46,8 +46,11 @@ ZONAL_LAB = "zonal_lab"
 EDCS_TBLIS = "edcs_tblis"
 DIAGNOSIS = "diagnosis"
 REGIMEN = "regimen"
-CTRL_ISOLATES = "ctrl_isolates"  # the part of other zones' Zonal Lab forms that CTRL enters
-ALL_FORMS = frozenset([SCREENING, ENROLLMENT, CLINIC_LAB, ZONAL_LAB, EDCS_TBLIS, DIAGNOSIS, REGIMEN, CTRL_ISOLATES])
+# Culture isolates: other zones' isolates sent for DST (their number, then DST from TB-LIS).
+# CTRL sees every other zone automatically; the zone's laboratory its own sites.
+CTRL_ISOLATES = "ctrl_isolates"
+CTRL_DAR = "ctrl_dar"  # CTRL work (Dar): CTRL's own Nanopore and LPA forms for Dar es Salaam
+ALL_FORMS = frozenset([SCREENING, ENROLLMENT, CLINIC_LAB, ZONAL_LAB, EDCS_TBLIS, DIAGNOSIS, REGIMEN, CTRL_ISOLATES, CTRL_DAR])
 CLINICAL_FORMS = frozenset([SCREENING, ENROLLMENT, CLINIC_LAB, DIAGNOSIS, REGIMEN])
 LAB_FORMS = frozenset([ZONAL_LAB, EDCS_TBLIS])
 
@@ -67,7 +70,7 @@ ACCEPT_CHECKS = "accept_checks"    # accept a check-list item as correct (date i
 ROLE_FORMS_EDIT = {
     NURSE: CLINICAL_FORMS,
     CLINICIAN: CLINICAL_FORMS,
-    LABORATORY_TECHNICIAN: LAB_FORMS,
+    LABORATORY_TECHNICIAN: LAB_FORMS | {CTRL_ISOLATES},  # Culture isolates of their own sites
     DATA_SPECIALIST: ALL_FORMS,
     DATA_MANAGER: ALL_FORMS,
     REVIEWER: frozenset(),
@@ -171,7 +174,7 @@ def is_ctrl_lab(user):
 def can_edit(user, form):
     if getattr(user, "is_superuser", False):
         return True
-    if form == CTRL_ISOLATES and is_ctrl_lab(user):
+    if form in (CTRL_ISOLATES, CTRL_DAR) and is_ctrl_lab(user):
         return True
     return any(form in ROLE_FORMS_EDIT.get(role, ()) for role in get_user_roles(user))
 
@@ -180,6 +183,11 @@ def can_view(user, form):
     if can_edit(user, form):
         return True
     return any(form in ROLE_FORMS_VIEW.get(role, ()) for role in get_user_roles(user))
+
+
+def can_enter_isolate_numbers(user):
+    """Culture isolates: CTRL (every other zone) and the zone's own laboratory (its sites)."""
+    return can_edit(user, CTRL_ISOLATES)
 
 
 def can_see_queries(user, form):
@@ -349,6 +357,7 @@ class AccessFlags:
         self.roles = get_user_roles(user)
         self.is_admin = bool(getattr(user, "is_superuser", False)) or ADMIN in self.roles
         self.is_unscoped = is_unscoped(user)
+        self.isolate_numbers = can_enter_isolate_numbers(user)
 
     @cached_property
     def write_sites(self):

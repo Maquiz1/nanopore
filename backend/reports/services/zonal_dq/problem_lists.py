@@ -51,6 +51,9 @@ def query_label(key):
 QUERY_LABELS = {
     "missing_phenotypic_performed": "Positive culture without DST",
     "duplicate_unique_lab_no": "Duplicate unique lab number",
+    "missing_sputum_received": "1(a) Sample received? not answered",
+    "missing_sputum_not_received_reason": "1(b) Not received: reason missing",
+    "missing_sputum_not_received_other": "1(c) Not received: other reason not specified",
 }
 ABBREVIATIONS = {"lj": "LJ", "mgit": "MGIT", "dst": "DST", "lpa": "LPA", "lpa1": "LPA1", "lpa2": "LPA2", "mtb": "MTB",
                  "rif": "RIF", "inh": "INH", "xdr": "XDR", "epi": "EPI", "me": "ME", "no": "no."}

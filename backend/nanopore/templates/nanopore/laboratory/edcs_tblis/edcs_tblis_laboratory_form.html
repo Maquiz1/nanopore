@@ -50,6 +50,13 @@
                             <h5 class="mb-0">Specimen Receipt</h5>
                         </div>
                         <div class="row g-3 mb-3">
+                            <div class="col-md-4">{{ form.sputum_received.label_tag }}{{ form.sputum_received }}</div>
+                            {% if form.instance.sputum_received_id == 2 %}
+                            <div class="col-md-4">{{ form.sputum_not_received_reason.label_tag }}{{ form.sputum_not_received_reason }}</div>
+                            {% if form.instance.sputum_not_received_other %}<div class="col-md-4">{{ form.sputum_not_received_other.label_tag }}{{ form.sputum_not_received_other }}</div>{% endif %}
+                            {% endif %}
+                        </div>
+                        <div class="row g-3 mb-3">
                             <div class="col-md-3">
                                 {{ form.date_sputum_received.label_tag }}
                                 {{ form.date_sputum_received }}

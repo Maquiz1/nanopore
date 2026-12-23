@@ -25,7 +25,7 @@ class ZonalSectionsTests(DataSafetyBase):
         return self.client.post(url, data)
 
     def full_reception(self, **extra):
-        return {"unique_lab_no": "40001", "date_sputum_received": "2025-03-03", "appearance": self.purulent.pk,
+        return {"sputum_received": 1, "unique_lab_no": "40001", "date_sputum_received": "2025-03-03", "appearance": self.purulent.pk,
                 "sample_volume": "3", **extra}
 
     def statuses(self, record):
@@ -51,6 +51,8 @@ class ZonalSectionsTests(DataSafetyBase):
     def test_reception_needs_every_answer_and_a_reason_to_correct(self):
         self.client.force_login(self.lab_tech)
         page = self.reception(unique_lab_no="40001")
+        self.assertEqual(set(page.context["form"].errors), {"sputum_received"})  # 1(a) first
+        page = self.reception(sputum_received=1, unique_lab_no="40001")
         self.assertEqual(set(page.context["form"].errors), {"date_sputum_received", "appearance", "sample_volume"})
         self.reception(**self.full_reception())
         record = ZonalLaboratory.objects.get(screening=self.new)
@@ -64,8 +66,10 @@ class ZonalSectionsTests(DataSafetyBase):
         ctrl = self.make_user("ctrl_sections", [access.LABORATORY_TECHNICIAN], sites=[self.ctrl])
         self.client.force_login(ctrl)
         url = reverse("nanopore:zonal-lab-section-new", args=["reception"]) + f"?screening={self.dar.pk}"
-        self.assertEqual(list(self.client.get(url).context["form"].fields), ["unique_lab_no", "reason_for_change"])
-        self.client.post(url, {"unique_lab_no": "30001"})
+        self.assertEqual(list(self.client.get(url).context["form"].fields),
+                         ["sputum_received", "sputum_not_received_reason", "sputum_not_received_other", "unique_lab_no",
+                          "reason_for_change"])
+        self.client.post(url, {"sputum_received": 1, "unique_lab_no": "30001"})
         record = ZonalLaboratory.objects.get(screening=self.dar)
         statuses = self.statuses(record)
         self.assertEqual(statuses["reception"], "complete")
@@ -153,7 +157,7 @@ class SectionFormsTests(DataSafetyBase):
         self.lab.lj_results = LJCultureResult.objects.create(pk=2, name="1+", value=2)
         self.lab.save()
         form = self.client.get(url).context["form"]
-        self.assertEqual(list(form.fields), ["culture_isolate", "isolate_date", "reason_for_change"])
+        self.assertEqual(list(form.fields), ["culture_isolate", "isolate_date", "isolate_unique_lab_no", "reason_for_change"])
         YesNoNA.objects.create(pk=1, name="Yes", value=1)
         self.assertIn("isolate_date", self.post("isolate", culture_isolate=1).context["form"].errors)
         self.post("isolate", culture_isolate=1, isolate_date="2025-04-01")
@@ -248,7 +252,7 @@ class BySectionSwitchTests(DataSafetyBase):
         back = reverse("reports:zonal_quality_report") + "?query=missing_date_sputum_received"
         SampleAppearance.objects.create(pk=1, name="Purulent", value=1)
         saved = self.client.post(reverse("nanopore:zonal-lab-section", args=[self.lab.pk, "reception"]),
-                                 {"unique_lab_no": "LAB-A1", "date_sputum_received": "2025-03-03", "appearance": 1,
+                                 {"sputum_received": 1, "unique_lab_no": "LAB-A1", "date_sputum_received": "2025-03-03", "appearance": 1,
                                   "sample_volume": "2", "next": back, "reason_for_change": "Filled from the register"})
         self.assertRedirects(saved, back, fetch_redirect_response=False)
 
@@ -286,3 +290,47 @@ class HubCardsTests(DataSafetyBase):
         self.assertTrue(all(f.disabled for f in page.context["form"].fields.values()))
         self.assertNotContains(page, "fa-floppy-disk")
         self.assertFalse(self.client.get(url).context["read_only"])
+
+
+class SampleNotReceivedTests(ZonalSectionsTests):
+    """1(a) Sputum sample received in the laboratory? No asks only why (nanopore/sample_receipt.py)."""
+
+    def setUp(self):
+        super().setUp()
+        from options.models import SputumNotReceivedReason
+        self.lost = SputumNotReceivedReason.objects.create(value=2, name="Lost in transit")
+        self.other = SputumNotReceivedReason.objects.create(value=96, name="Other, specify")
+        self.client.force_login(self.lab_tech)
+
+    def test_no_needs_a_reason_and_asks_nothing_else(self):
+        page = self.reception(sputum_received=2)
+        self.assertEqual(set(page.context["form"].errors), {"sputum_not_received_reason"})
+        page = self.reception(sputum_received=2, sputum_not_received_reason=self.other.pk)
+        self.assertEqual(set(page.context["form"].errors), {"sputum_not_received_other"})
+        self.reception(sputum_received=2, sputum_not_received_reason=self.lost.pk, unique_lab_no="40001",
+                       date_sputum_received="2025-03-03")
+        record = ZonalLaboratory.objects.get(screening=self.new)
+        self.assertEqual((record.sputum_received_id, record.sputum_not_received_reason, record.date_sputum_received,
+                          record.unique_lab_no), (2, self.lost, None, ""))  # answers below 1(a) cleared
+        cards = {card["section"].key: card["status"] for card in section_cards(record, self.new)}
+        self.assertEqual({key for key, status in cards.items() if status != "not_applicable"}, {"reception"})
+        culture = reverse("nanopore:zonal-lab-section", args=[record.pk, "culture"])
+        page = self.client.post(culture, {"culture_performed": 1})
+        self.assertIn("not received", str(page.context["form"].non_field_errors()))
+
+    def test_not_received_raises_only_its_own_queries(self):
+        from reports.services.zonal_dq.filters import get_zonal_dq_filters
+        record = ZonalLaboratory.objects.create(screening=self.new, sputum_received_id=2)
+        one = ZonalLaboratory.objects.filter(pk=record.pk)
+        hits = [key for key, q in get_zonal_dq_filters(ZonalLaboratory).items() if one.filter(q).exists()]
+        self.assertEqual(hits, ["missing_sputum_not_received_reason"])
+        one.update(sputum_received=None)
+        self.assertIn("missing_sputum_received", [key for key, q in get_zonal_dq_filters(ZonalLaboratory).items()
+                                                  if one.filter(q).exists()])
+
+    def test_no_is_refused_when_results_are_recorded(self):
+        self.reception(**self.full_reception())
+        record = ZonalLaboratory.objects.get(screening=self.new)
+        ZonalLaboratory.objects.filter(pk=record.pk).update(culture_performed=1)
+        page = self.reception(record, sputum_received=2, sputum_not_received_reason=self.lost.pk, reason_for_change="Wrong")
+        self.assertIn("sputum_received", page.context["form"].errors)

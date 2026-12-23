@@ -12,7 +12,7 @@ FORM_URLS = {"nanopore": "nanopore:ctrl-dar-nanopore", "lpa": "nanopore:ctrl-dar
 
 class CtrlDarWorkView(AnyFormAccessMixin, View):
     """CTRL's to-do lists for Dar es Salaam: Nanopore and LPA checkboxes."""
-    access_forms = (access.CTRL_ISOLATES,)
+    access_forms = (access.CTRL_DAR,)
     template_name = "reports/data_quality/laboratory/zonal/ctrl_dar_work.html"
     paginate_by = 50
 
@@ -29,6 +29,6 @@ class CtrlDarWorkView(AnyFormAccessMixin, View):
         page = Paginator(work[tab][1], self.paginate_by).get_page(request.GET.get("page"))
         return render(request, self.template_name, {
             "tabs": tabs, "tab": tab, "page_obj": page, "search": search, "form_url": FORM_URLS[tab],
-            "can_edit": access.can_edit(request.user, access.CTRL_ISOLATES),
+            "can_edit": access.can_edit(request.user, access.CTRL_DAR),
             "query_total": sum(get_ctrl_dar_counts(request.user).values()),
         })

@@ -67,6 +67,8 @@ from .models import (
     NanoporeResults,
     NanoporeSequencingResults,
     NanoporeSequencingDelayedReasons,
+    SputumNotReceivedReason,
+    NanoporeFailureReason,
 )
 
 # ALL
@@ -481,3 +483,17 @@ class NanoporeSequencingDelayedReasonsAdmin(admin.ModelAdmin):
     ordering = ('value',)
     
 
+
+
+@admin.register(SputumNotReceivedReason)
+class SputumNotReceivedReasonAdmin(admin.ModelAdmin):
+    list_display = ('id', 'value', 'name', 'is_active', 'created_at')
+    search_fields = ('name',)
+    ordering = ('value',)
+
+
+@admin.register(NanoporeFailureReason)
+class NanoporeFailureReasonAdmin(admin.ModelAdmin):
+    list_display = ('id', 'value', 'name', 'is_active', 'created_at')
+    search_fields = ('name',)
+    ordering = ('value',)

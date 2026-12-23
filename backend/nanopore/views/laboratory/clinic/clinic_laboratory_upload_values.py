@@ -278,3 +278,8 @@ class ClinicLabCsvUploadView(FeatureAccessMixin, View):
                 f"Imported {count_created} new and updated {count_updated} clinic lab records."
             )
         return redirect("nanopore:form-status-list")
+
+
+# Every change this upload saves is recorded with the file it came from (nanopore/history.py)
+from nanopore.history import csv_upload as _csv_upload  # noqa: E402
+ClinicLabCsvUploadView.post = _csv_upload(ClinicLabCsvUploadView.post, "Clinic Lab CSV upload")

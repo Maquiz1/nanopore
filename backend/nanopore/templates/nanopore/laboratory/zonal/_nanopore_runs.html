@@ -1,5 +1,5 @@
 {# Sequencing runs: every attempt, numbered by date, each with its own 20(b)-21(h) (nanopore/nanopore_runs.py). Needs runs_formset. #}
-<div class="nano-group nano-runs" data-nano-when="done" data-failed="{{ run_options.failed }}" data-yes="{{ run_options.yes }}" data-other="{{ run_options.other }}">
+<div class="nano-group nano-runs" data-nano-when="done" data-failed="{{ run_options.failed }}" data-yes="{{ run_options.yes }}" data-other="{{ run_options.other }}" data-failure-other="{{ run_options.failure_other }}">
     <h6 class="nano-title">Sequencing runs (gives the 20(b) date)</h6>
     <p class="nano-runs-help">Add every run, including failed ones, and answer 20(b) to 21(h) for each. Type the run number's digits (e.g. 3026): the slash is added for you (30/26).
         A run whose result is "Failed" failed. The final run (the latest that didn't fail, else the latest) is the participant's result; 22 below is answered once, for it.</p>
@@ -122,7 +122,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const other = Array.from(row.querySelectorAll(".run-delay-reason input:checked, input.run-delay-reason:checked")).some(i => i.value === box.dataset.other);
         show(row, ".run-when-epi", value(".run-epi") === box.dataset.yes);
         show(row, ".run-when-failed", failed);
-        show(row, ".run-when-failed-other", failed && value(".run-reason") === "other");
+        show(row, ".run-when-failed-other", failed && value(".run-reason") === box.dataset.failureOther);
         show(row, ".run-when-delayed", value(".run-delayed") === box.dataset.yes);
         show(row, ".run-when-delay-other", value(".run-delayed") === box.dataset.yes && other);
     }

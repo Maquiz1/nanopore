@@ -127,8 +127,10 @@
                     <span class="sb-badge sb-badge-sm">{{ context_zonal_report_total|intcomma }}</span></a>
                 {% endif %}
                 {% if access.queries.ctrl_isolates %}
-                <a href="{% url 'reports:ctrl_isolates' %}"><span>CTRL isolates</span>
+                <a href="{% url 'reports:ctrl_isolates' %}" title="Isolates sent for DST: their number, then the DST from TB-LIS"><span>Culture isolates</span>
                     {% if context_ctrl_isolates_report_total %}<span class="sb-badge sb-badge-sm">{{ context_ctrl_isolates_report_total|intcomma }}</span>{% endif %}</a>
+                {% endif %}
+                {% if access.queries.ctrl_dar %}
                 <a href="{% url 'reports:ctrl_dar_work' %}" title="Nanopore and LPA checkboxes CTRL enters for Dar es Salaam"><span>CTRL work (Dar)</span>
                     {% if context_ctrl_dar_work_total %}<span class="sb-badge sb-badge-sm">{{ context_ctrl_dar_work_total|intcomma }}</span>{% endif %}</a>
                 {% endif %}

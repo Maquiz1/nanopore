@@ -30,7 +30,7 @@ FORMS = {
     access.ENROLLMENT: ("Enrollment", "Missing or invalid answers", "reports:enrollment_quality_report", "enrollment"),
     access.CLINIC_LAB: ("Clinic Lab", "Samples, AFB and Xpert results", "reports:clinic_quality_report", "clinic"),
     access.ZONAL_LAB: ("Zonal Lab", "Receipt, culture, LPA, DST, sequencing", "reports:zonal_quality_report", "zonal"),
-    access.CTRL_ISOLATES: ("CTRL isolates", "Isolate numbers and DST of other zones", "reports:ctrl_isolates", None),
+    access.CTRL_ISOLATES: ("Culture isolates", "Other zones' isolates: their number, then DST from TB-LIS", "reports:ctrl_isolates", None),
     "ctrl_dar_work": ("CTRL work (Dar)", "Nanopore and LPA checkboxes CTRL enters for Dar es Salaam", "reports:ctrl_dar_work", None),
     access.EDCS_TBLIS: ("EDCS / TB-LIS", "Results imported from TB-LIS", "reports:edcs_tblis_quality_report", None),
     access.DIAGNOSIS: ("Diagnosis", "Diagnosis, treatment and outcome", "reports:diagnosis_quality_report", "diagnosis"),
@@ -49,8 +49,8 @@ PROCESSORS = {
     access.REGIMEN: (regimen_report_total, "context_regimen_report_total"),
 }
 COUNTERS = {form: counter for form, _, counter in SOURCES}
-# Who sees a row: CTRL work (Dar) follows the CTRL isolates rule
-SEEN_AS = {"ctrl_dar_work": access.CTRL_ISOLATES}
+# Who sees a row: CTRL work (Dar) has its own rule (utils.access.CTRL_DAR)
+SEEN_AS = {"ctrl_dar_work": access.CTRL_DAR}
 
 
 def _sees(user, form):

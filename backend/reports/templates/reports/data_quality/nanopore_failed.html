@@ -69,7 +69,7 @@
                         <td data-label="Zone">{{ r.lab.screening.site.district.region.zone.name }}</td>
                         <td data-label="Runs">{% if r.lab.runs %}{{ r.lab.runs }}{% else %}<span class="fs-muted">before runs</span>{% endif %}</td>
                         <td data-label="Last run">{{ r.lab.last_run|date:"d M Y"|default:"—" }}{% if r.last.run_number %}<span class="fs-muted"> · {{ r.last.run_number }}</span>{% endif %}</td>
-                        <td data-label="Why it failed">{% if r.last %}{{ r.last.get_failure_reason_display|default:"—" }}{% if r.last.failure_other %}: {{ r.last.failure_other }}{% endif %}{% else %}—{% endif %}</td>
+                        <td data-label="Why it failed">{% if r.last %}{{ r.last.failure_reason|default:"—" }}{% if r.last.failure_other %}: {{ r.last.failure_other }}{% endif %}{% else %}—{% endif %}</td>
                         <td data-label="{% if tab == 'closed' %}Why no re-run{% else %}Waiting{% endif %}">
                             {% if tab == "closed" %}{{ r.lab.nanopore_rerun_not_planned_reason }}
                             {% elif r.days is not None %}{{ r.days }} day{{ r.days|pluralize }}{% else %}—{% endif %}

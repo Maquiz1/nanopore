@@ -9,7 +9,7 @@
     <section class="qt-hero">
         <div class="qt-eyebrow">Data quality</div>
         <h1 class="qt-title">Query trends</h1>
-        <div class="qt-meta">Open queries counted every night at 23:30, with the same rules as the query pages.
+        <div class="qt-meta">Open queries counted every night just after midnight (00:05) for the day that has ended, with the same rules as the query pages.
             {% if latest %}Last count: {{ latest|date:"d M Y" }}.{% endif %}</div>
     </section>
 

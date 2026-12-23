@@ -19,7 +19,7 @@ TO_COMPLETE, COMPLETE, NOT_IN_TBLIS, WAITING_DST = "to-complete", "complete", "n
 
 class CtrlIsolatesView(AnyFormAccessMixin, View):
     """Isolates other zones sent to CTRL: the numbers CTRL still has to enter, and the DST still to come from TB-LIS."""
-    access_forms = (access.CTRL_ISOLATES,)
+    access_forms = (access.CTRL_ISOLATES, access.ZONAL_LAB)  # zonal labs: their own sites (ctrl_records)
     template_name = "reports/data_quality/laboratory/zonal/ctrl_isolates.html"
     paginate_by = 50
 
@@ -78,5 +78,5 @@ class CtrlIsolatesView(AnyFormAccessMixin, View):
             "zones": zones, "sites": sites, "selected_zone": zone_id, "selected_site": site_id, "search": get("q"),
             "filters_active": bool(zone_id or site_id or get("q")),
             "filter_query": params.urlencode(),
-            "can_edit": access.can_edit(user, access.CTRL_ISOLATES),
+            "can_edit": access.can_enter_isolate_numbers(user),
         })

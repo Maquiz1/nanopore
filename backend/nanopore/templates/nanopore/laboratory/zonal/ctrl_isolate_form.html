@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}CTRL isolate · {{ screening.pid }}{% endblock %}
+{% block title %}Culture isolate · {{ screening.pid }}{% endblock %}
 
 {% block content %}
 <div class="df">
     <!-- Header -->
     <section class="df-hero">
         <div>
-            <div class="df-eyebrow">Forms · CTRL isolate</div>
+            <div class="df-eyebrow">Forms · Culture isolate</div>
             <h1 class="df-title">{{ screening.pid }}</h1>
             <div class="df-meta">
                 <span><i class="fas fa-location-dot"></i>{{ screening.site.name }} · {{ screening.site.district.region.zone.name }}</span>

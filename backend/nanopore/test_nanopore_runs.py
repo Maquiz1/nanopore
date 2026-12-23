@@ -21,6 +21,9 @@ class NanoporeRunsBase(DataSafetyBase):
         self.none_found = NanoporeSequencingResults.objects.create(pk=3, name="No mycobacteria detected", value=3)
         self.failed = NanoporeSequencingResults.objects.create(pk=4, name="Failed", value=4)
         self.stock_out = NanoporeSequencingDelayedReasons.objects.create(pk=1, name="Reagent stock out", value=1)
+        from options.models import NanoporeFailureReason  # test tables are built without the seeding migration
+        self.low_dna = NanoporeFailureReason.objects.get_or_create(value=1, defaults={"name": "Low DNA"})[0].pk
+        self.flow_cell = NanoporeFailureReason.objects.get_or_create(value=2, defaults={"name": "Flow cell"})[0].pk
         self.lab = ZonalLaboratory.objects.get(pk=self.zonal_labs["A1"].pk)
         self.client.force_login(self.make_user("lab_runs", [access.LABORATORY_TECHNICIAN], sites=[self.a1]))
         self.url = reverse("nanopore:zonal-lab-section", args=[self.lab.pk, "nanopore"])
@@ -44,7 +47,7 @@ class NanoporeRunsBase(DataSafetyBase):
 
 class NanoporeRunsTests(NanoporeRunsBase):
     def test_failed_runs_then_a_pass(self):
-        first = self.a_run("2025-11-03", "28/25", self.failed, failure_reason="low_dna", run_id="FAX123",
+        first = self.a_run("2025-11-03", "28/25", self.failed, failure_reason=self.low_dna, run_id="FAX123",
                          epi_to_me=self.yes.pk, epi_to_me_date="2025-11-04", epi_to_me_version="EPI2ME 5.1",
                          sequencing_results=self.no.pk)
         response = self.post([first])
@@ -101,14 +104,14 @@ class NanoporeRunsTests(NanoporeRunsBase):
         self.client.force_login(self.make_user("ctrl_runs", [access.LABORATORY_TECHNICIAN], sites=[self.ctrl]))
         self.url = reverse("nanopore:ctrl-dar-nanopore", args=[dar_lab.pk])
         self.assertIn("runs_formset", self.client.get(self.url).context)
-        self.assertEqual(self.post([self.a_run("2025-11-05", "2925", self.failed, failure_reason="flow_cell")]).status_code, 302)
+        self.assertEqual(self.post([self.a_run("2025-11-05", "2925", self.failed, failure_reason=self.flow_cell)]).status_code, 302)
         run = NanoporeRun.objects.get()
         self.assertEqual((run.zonal_lab, run.run_number), (dar_lab, "29/25"))
 
     def test_runs_export(self):
         from reports.tasks_export_models import export_model_raw_data_task
         NanoporeRun.objects.create(zonal_lab=self.lab, run_date=date(2025, 11, 3), run_number="28/25", outcome=FAILED,
-                                   failure_reason="low_dna", nanopore_results=self.failed)
+                                   failure_reason_id=self.low_dna, nanopore_results=self.failed)
         NanoporeRun.objects.create(zonal_lab=self.lab, run_date=date(2025, 11, 10), run_number="29/25", outcome=PASSED,
                                    nanopore_results=self.none_found)
         admin = self.make_user("admin_export_runs", [access.ADMIN])
@@ -194,7 +197,7 @@ class ReasonForChangeTests(NanoporeRunsBase):
         self.assertEqual((run.run_number, run.history.first().history_change_reason), ("29/25", "Run number typed wrongly"))
 
     def test_adding_a_run_needs_no_reason(self):
-        first = self.a_run("2025-11-03", "28/25", self.failed, failure_reason="low_dna")
+        first = self.a_run("2025-11-03", "28/25", self.failed, failure_reason=self.low_dna)
         self.post([first])
         saved = NanoporeRun.objects.get()
         response = self.post([{**first, "id": saved.pk, "zonal_lab": self.lab.pk}, self.a_run("2025-11-10", "29/25", self.none_found)],
@@ -227,7 +230,7 @@ class NanoporeFailedListTests(NanoporeRunsBase):
         ZonalLaboratory.objects.filter(pk=self.lab.pk).update(nanopore_done=self.yes, nanopore_results=self.failed,
                                                               nanopore_sequencing_date=date(2025, 11, 3))
         NanoporeRun.objects.create(zonal_lab=self.lab, run_date=date(2025, 11, 3), run_number="28/25", outcome=FAILED,
-                                   failure_reason="low_dna", nanopore_results=self.failed)
+                                   failure_reason_id=self.low_dna, nanopore_results=self.failed)
         from django.core.cache import cache
         cache.clear()  # the sidebar badge is cached for a few minutes
         page = self.client.get(url)

@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 class CtrlDarFormView(FormAccessMixin, View):
     """One of CTRL's Dar es Salaam forms. Saving updates the EDCS/TBLIS record at once, so its queries close."""
-    access_form = access.CTRL_ISOLATES
+    access_form = access.CTRL_DAR
     template_name = "nanopore/laboratory/zonal/ctrl_dar_form.html"
     form_class = None
     section = None

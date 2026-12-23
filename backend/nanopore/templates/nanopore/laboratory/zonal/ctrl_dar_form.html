@@ -42,7 +42,7 @@
         {% include "nanopore/partials/_reason_for_change.html" %}
         <div class="df-savebar">
             <a href="{{ next }}" class="btn btn-outline-secondary">Cancel</a>
-            {% if access.edit.ctrl_isolates and form.has_answers and not read_only %}
+            {% if access.edit.ctrl_dar and form.has_answers and not read_only %}
                 {% if system_control.enable_form_submissions %}
                 <button type="submit" class="btn btn-success"><i class="fas fa-floppy-disk"></i> Save</button>
                 {% else %}

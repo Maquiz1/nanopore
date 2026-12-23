@@ -30,7 +30,8 @@ class DarEsSalaamZonalLabTests(AccessTestBase):
     def test_dar_form_only_asks_for_lab_number_and_remarks(self):
         form = ZonalLaboratoryForm(screening_instance=self.dar_screening)
         self.assertTrue(form.lab_number_only)
-        self.assertEqual(set(form.fields), {"screening", "unique_lab_no", "remarks", "reason_for_change"})
+        self.assertEqual(set(form.fields), {"screening", "sputum_received", "sputum_not_received_reason",
+                                            "sputum_not_received_other", "unique_lab_no", "remarks", "reason_for_change"})
         self.assertFalse(form.fields["remarks"].required)
 
     def test_edcs_record_is_read_only(self):
@@ -80,14 +81,14 @@ class DarEsSalaamZonalLabTests(AccessTestBase):
         page = self.client.get(url)
         self.assertContains(page, "enter the <strong>Unique Lab Number</strong>; Remarks are optional", html=False)
 
-        self.client.post(url, {"screening": self.dar_screening.pk, "unique_lab_no": "CTRL-0001"})
+        self.client.post(url, {"sputum_received": 1, "screening": self.dar_screening.pk, "unique_lab_no": "CTRL-0001"})
         lab = ZonalLaboratory.objects.get(screening=self.dar_screening)
         self.assertEqual(lab.unique_lab_no, "CTRL-0001")
         self.assertIsNone(lab.culture_performed)
 
     def test_dar_zonal_lab_still_needs_a_lab_number(self):
         form = ZonalLaboratoryForm(
-            data={"screening": self.dar_screening.pk, "unique_lab_no": ""}, screening_instance=self.dar_screening,
+            data={"sputum_received": 1, "screening": self.dar_screening.pk, "unique_lab_no": ""}, screening_instance=self.dar_screening,
         )
         self.assertFalse(form.is_valid())
         self.assertIn("unique_lab_no", form.errors)

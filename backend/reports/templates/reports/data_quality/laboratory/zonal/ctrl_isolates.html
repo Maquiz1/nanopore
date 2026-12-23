@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load humanize %}
 
-{% block title %}CTRL isolates · Dream Fund - Nanopore{% endblock %}
+{% block title %}Culture isolates · Dream Fund - Nanopore{% endblock %}
 
 {% block content %}
 <div class="fs">
@@ -9,8 +9,8 @@
     <section class="fs-hero">
         <div>
             <div class="fs-eyebrow">Queries · Other zones</div>
-            <h1 class="fs-title">CTRL isolates</h1>
-            <div class="fs-meta">Isolates sent to CTRL from zones outside Dar es Salaam. CTRL enters the isolate lab number; the phenotypic DST then comes from the TB-LIS upload using that number.</div>
+            <h1 class="fs-title">Culture isolates</h1>
+            <div class="fs-meta">Isolates sent for phenotypic DST from zones outside Dar es Salaam{% if not access.is_unscoped %}, for the zones and sites you work on{% endif %}. CTRL or the zone's laboratory enters the isolate lab number; the DST then comes from the TB-LIS upload using that number.</div>
         </div>
         <div class="fs-hero-actions">
             <a href="{% url 'reports:all_queries_overview' %}" class="btn btn-sm btn-light"><i class="fas fa-arrow-left"></i> All queries</a>

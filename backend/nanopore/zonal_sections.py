@@ -36,7 +36,8 @@ class Section:
     read_only_fields: tuple = field(default=())  # shown to the zone, entered by CTRL or TB-LIS
 
 
-ISOLATE_ZONE_FIELDS = ("culture_isolate", "isolate_date")
+# The zone answers 11 and its date, and may enter the isolate number too (CTRL or the zone)
+ISOLATE_ZONE_FIELDS = ("culture_isolate", "isolate_date", "isolate_unique_lab_no")
 ISOLATE_CTRL_FIELDS = (
     "isolate_unique_lab_no",
     "phenotypic_performed", "phenotypic_date_performed", "phenotypic_date_results",
@@ -50,13 +51,15 @@ ISOLATE_CTRL_FIELDS = (
 
 SECTIONS = (
     Section("reception", 1, "Sample reception",
-            ("unique_lab_no", "date_sputum_received", "appearance", "sample_volume"), "Zone lab"),
+            ("sputum_received", "sputum_not_received_reason", "sputum_not_received_other",
+             "unique_lab_no", "date_sputum_received", "appearance", "sample_volume"), "Zone lab"),
     Section("microscopy", 2, "Microscopy", ("microscopy_type", "microscopy_date", "microscopy_results"), "Zone lab"),
     Section("culture", 3, "Culture (LJ and MGIT)",
             ("culture_performed", "culture_method", "lj_inoculation_date", "lj_results_date", "lj_results",
              "mgit_inoculation_date", "mgit_results_date", "mgit_results"), "Zone lab"),
-    Section("isolate", 4, "Isolate and phenotypic DST", ISOLATE_ZONE_FIELDS + ISOLATE_CTRL_FIELDS,
-            "Zone lab sends the isolate; CTRL gives its number; DST from TB-LIS", read_only_fields=ISOLATE_CTRL_FIELDS),
+    Section("isolate", 4, "Isolate and phenotypic DST", ISOLATE_ZONE_FIELDS + ISOLATE_CTRL_FIELDS[1:],
+            "Zone lab sends the isolate; CTRL or the zone lab enters its number; DST from TB-LIS",
+            read_only_fields=ISOLATE_CTRL_FIELDS[1:]),
     Section("xpert", 5, "Xpert XDR",
             ("xpert_xdr_performed", "xpert_xdr_date_performed", "xpert_xdr_isoniazid", "xpert_xdr_fluoroquinolones",
              "xpert_xdr_amikacin", "xpert_xdr_kanamycin", "xpert_xdr_capreomycin", "xpert_xdr_ethionamide"), "Zone lab"),
@@ -75,7 +78,7 @@ SECTIONS = (
 BY_KEY = {section.key: section for section in SECTIONS}
 
 # Dar es Salaam: what each section is, since TB-LIS supplies most of it
-DAR_FIELDS = {"reception": ("unique_lab_no",)}
+DAR_FIELDS = {"reception": ("sputum_received", "sputum_not_received_reason", "sputum_not_received_other", "unique_lab_no")}
 DAR_CTRL_FORMS = {"nanopore": "nanopore:ctrl-dar-nanopore", "lpa": "nanopore:ctrl-dar-lpa"}
 
 
@@ -127,6 +130,8 @@ def culture_positive(record):
 
 
 def _not_applicable(section_key, record):
+    if section_key != "reception" and record.sputum_received_id == NO:
+        return True  # 1(a) = No: the sample never reached the laboratory
     if section_key == "microscopy":
         return record.culture_performed_id == NO
     if section_key == "isolate":
@@ -178,7 +183,9 @@ def section_cards(record, screening):
     for section in SECTIONS:
         fields = DAR_FIELDS.get(section.key, ()) if dar else section.fields
         card_queries = []
-        if dar and section.key in DAR_CTRL_FORMS:
+        if dar and record.sputum_received_id == NO and section.key != "reception":
+            status = NOT_APPLICABLE
+        elif dar and section.key in DAR_CTRL_FORMS:
             status, card_queries = _dar_ctrl_status(section, edcs)
         elif dar and not fields:
             status = FROM_TBLIS

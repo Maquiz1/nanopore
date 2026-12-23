@@ -24,10 +24,11 @@ class WorkPanelTests(DataSafetyBase):
         self.assertIn("Zonal Lab queries", lab)
         self.assertNotIn("New screening", lab)
         self.assertNotIn("CTRL work (Dar): Nanopore and LPA", lab)
+        self.assertIn("Culture isolates: numbers to enter", lab)  # its own sites' isolates (Dec 2026)
         self.assertNotIn("EDCS / TB-LIS queries", lab)  # Dar es Salaam's queries
 
         ctrl = self.tiles(self.make_user("ctrl_w", [access.LABORATORY_TECHNICIAN], sites=[self.ctrl]))
-        self.assertTrue({"CTRL isolates: numbers to enter", "CTRL work (Dar): Nanopore and LPA",
+        self.assertTrue({"Culture isolates: numbers to enter", "CTRL work (Dar): Nanopore and LPA",
                          "TB-LIS follow-up", "Last TB-LIS upload"} <= ctrl)
 
         stat = self.tiles(self.make_user("stat_w", [access.STATISTICIAN], zones=[self.zone_a]))

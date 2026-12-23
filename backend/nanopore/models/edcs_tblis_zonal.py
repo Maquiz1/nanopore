@@ -175,6 +175,14 @@ class EdcsTblisZonal(models.Model):
     # # nano_para_aminosalicylic_acid = models.ForeignKey(NanoporeResults, on_delete=models.PROTECT, related_name="enrollment_cough2weeks")
     
     # ADDITIONAL FIELDS
+    # 1(a)/1(b): was the sputum received at all? No: nothing below is asked, only why (added Dec 2026)
+    sputum_received = models.ForeignKey(YesNo, on_delete=models.PROTECT, null=True, blank=True,
+                                        related_name="tblis_laboratory_sputum_received",
+                                        verbose_name="1(a). Sputum sample received in the laboratory?")
+    sputum_not_received_reason = models.ForeignKey("options.SputumNotReceivedReason", on_delete=models.PROTECT,
+                                                   null=True, blank=True, related_name="tblis_laboratory_not_received",
+                                                   verbose_name="1(b). Why was the sample not received?")
+    sputum_not_received_other = models.CharField("1(c). Other reason, specify", max_length=255, blank=True, default="")
     remarks = models.TextField(blank=True, null=True)
     
     # Auditing

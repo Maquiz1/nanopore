@@ -105,7 +105,13 @@ S, E, C, Z, T, D, R = (access.SCREENING, access.ENROLLMENT, access.CLINIC_LAB, a
 
 
 def _lab_checks(form):
-    """Zonal Lab and EDCS / TBLIS have the same date fields."""
+    """Zonal Lab and EDCS / TBLIS have the same date fields; none is checked when the sample
+    was not received (1(a) = No, nanopore/sample_receipt.py)."""
+    from dataclasses import replace
+    return [replace(check, q=check.q & ~Q(sputum_received=2)) for check in _lab_date_checks(form)]
+
+
+def _lab_date_checks(form):
     p = "zonal" if form == Z else "edcs"
     received = ("date_sputum_received", "Sputum received")
     return [

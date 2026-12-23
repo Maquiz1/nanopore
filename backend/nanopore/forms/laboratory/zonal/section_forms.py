@@ -13,6 +13,7 @@ from django import forms
 from common.labels.laboratory.zonal.zonal_labels import ZONAL_LABELS
 from nanopore.forms.laboratory.zonal.ctrl_dar_forms import DarNanoporeForm
 from nanopore.forms.laboratory.zonal.zonallabform import ZonalLaboratoryForm
+from nanopore import sample_receipt
 from nanopore.forms.reason_for_change import ReasonForChangeMixin
 from nanopore.models import ZonalLaboratory
 from nanopore.zonal_rules import ctrl_answers, is_lab_number_only
@@ -75,6 +76,9 @@ class SectionForm(ReasonForChangeMixin, forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        if self.section_key != "reception" and getattr(self.instance, "sputum_received_id", None) == sample_receipt.NO:
+            raise forms.ValidationError("The sample was not received (section 1, question 1(a) = No): "
+                                        "nothing is entered in this section. Change 1(a) first if it was received.")
         for children, parent, pks in self.rules:
             opened = bool(_pks(cleaned.get(parent)) & set(pks))
             for name in children:
@@ -89,11 +93,16 @@ class SectionForm(ReasonForChangeMixin, forms.ModelForm):
         return cleaned
 
 
+RECEIVED_FIELDS = ("unique_lab_no", "date_sputum_received", "appearance", "sample_volume")
+
+
 class ReceptionForm(SectionForm):
-    """1. Sample reception. Dar es Salaam takes only the lab number: TB-LIS gives the rest."""
+    """1. Sample reception: 1(a) received? No asks only why (nanopore/sample_receipt.py).
+    Dar es Salaam takes only 1(a)-(c) and the lab number: TB-LIS gives the rest."""
     section_key = "reception"
     Meta = _meta(BY_KEY["reception"].fields)
-    required = BY_KEY["reception"].fields
+    required = ("sputum_received",)
+    required_when_shown = RECEIVED_FIELDS + ("sputum_not_received_reason", "sputum_not_received_other")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -101,6 +110,17 @@ class ReceptionForm(SectionForm):
             for name in BY_KEY["reception"].fields:
                 if name not in DAR_FIELDS["reception"]:
                     del self.fields[name]
+        sample_receipt.setup(self)
+        other = sample_receipt.other_pk()
+        self.rules = ((RECEIVED_FIELDS, "sputum_received", {sample_receipt.YES}),
+                      (("sputum_not_received_reason",), "sputum_received", {sample_receipt.NO}),
+                      (("sputum_not_received_other",), "sputum_not_received_reason", {other} if other else set()))
+
+    def clean(self):
+        cleaned = super().clean()
+        if sample_receipt.is_no(cleaned.get("sputum_received")):
+            sample_receipt.settle(self, cleaned)
+        return cleaned
 
 
 class MicroscopyForm(SectionForm):
@@ -132,8 +152,8 @@ class IsolateForm(SectionForm):
     section_key = "isolate"
     Meta = _meta(ISOLATE_ZONE_FIELDS)
     required = ("culture_isolate",)
-    rules = ((("isolate_date",), "culture_isolate", {YES}),)
-    required_when_shown = ("isolate_date",)
+    rules = ((("isolate_date", "isolate_unique_lab_no"), "culture_isolate", {YES}),)
+    required_when_shown = ("isolate_date",)  # the number can come later, from CTRL
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -141,7 +161,15 @@ class IsolateForm(SectionForm):
         if not self.applicable:
             for name in ISOLATE_ZONE_FIELDS:
                 del self.fields[name]
-        self.ctrl_values = ctrl_answers(self.instance, ISOLATE_CTRL_FIELDS)
+        self.ctrl_values = ctrl_answers(self.instance, ISOLATE_CTRL_FIELDS[1:])
+
+    def clean_isolate_unique_lab_no(self):
+        from nanopore.zonal_rules import isolate_number_problem
+        value = (self.cleaned_data.get("isolate_unique_lab_no") or "").strip() or None
+        problem = isolate_number_problem(value, self.instance)
+        if problem:
+            raise forms.ValidationError(problem)
+        return value
 
 
 XPERT_RESULTS = tuple(name for name in BY_KEY["xpert"].fields if name not in ("xpert_xdr_performed",))

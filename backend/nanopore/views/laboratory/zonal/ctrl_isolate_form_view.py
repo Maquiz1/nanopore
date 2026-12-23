@@ -22,9 +22,14 @@ logger = logging.getLogger(__name__)
 
 
 class CtrlIsolateFormView(FormAccessMixin, View):
-    """CTRL enters the isolate number of another zone's Zonal Lab form; TB-LIS gives the DST by that number."""
+    """CTRL, or the zone's laboratory, enters the isolate number of another zone's Zonal Lab form;
+    TB-LIS gives the DST by that number."""
     access_form = access.CTRL_ISOLATES
     access_write = True
+
+    def has_form_access(self, request, kwargs):
+        # CTRL, or the zone's laboratory for its own sites (get_object limits the records)
+        return access.can_enter_isolate_numbers(request.user)
     template_name = "nanopore/laboratory/zonal/ctrl_isolate_form.html"
 
     def get_object(self):

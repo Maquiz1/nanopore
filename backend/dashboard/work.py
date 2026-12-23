@@ -113,10 +113,12 @@ def work_groups(request, compare_to=None):
             queries.append(Tile(f"{label} queries", reverse(url_name), "fa-triangle-exclamation", context.get(key, 0),
                                 snapshot=(form, None)))
     if flags.queries[access.CTRL_ISOLATES]:
-        queries.append(Tile("CTRL isolates: numbers to enter", reverse("reports:ctrl_isolates"), "fa-flask",
-                            context.get("context_ctrl_isolates_report_total", 0), note="Other zones' isolates",
+        queries.append(Tile("Culture isolates: numbers to enter", reverse("reports:ctrl_isolates"), "fa-flask",
+                            context.get("context_ctrl_isolates_report_total", 0),
+                            note="Other zones' isolates" if access.is_ctrl_lab(user) else "Isolates sent for DST",
                             snapshot=("ctrl_isolates", None), waiting=isolates_waiting(user),
                             waiting_note=f"isolate sent over {WAIT_DAYS} days ago, no number"))
+    if flags.queries[access.CTRL_DAR]:
         queries.append(Tile("CTRL work (Dar): Nanopore and LPA", reverse("reports:ctrl_dar_work"), "fa-dna",
                             context.get("context_ctrl_dar_work_total", 0), note="Dar es Salaam", snapshot=("ctrl_dar_work", None)))
     groups.append(("Queries to fix" if does_the_work else "Open queries", queries))

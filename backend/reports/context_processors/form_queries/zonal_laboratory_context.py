@@ -15,10 +15,11 @@ def zonal_report_total(request):
 
     stats, total_issues = get_zonal_counts(request.user, Zonal)
     can_see_ctrl = can_see_queries(request.user, access.CTRL_ISOLATES)
+    can_see_dar = can_see_queries(request.user, access.CTRL_DAR)
 
     return {
         # CTRL work (Dar): Nanopore and LPA checkbox queries, counted here and not under EDCS/TBLIS
-        "context_ctrl_dar_work_total": sum(get_ctrl_dar_counts(request.user).values()) if can_see_ctrl else 0,
+        "context_ctrl_dar_work_total": sum(get_ctrl_dar_counts(request.user).values()) if can_see_dar else 0,
         "context_zonal_report_total": total_issues,  # just total issues
         "context_ctrl_isolates_report_total": (
             sum(get_ctrl_isolate_counts(request.user).values())

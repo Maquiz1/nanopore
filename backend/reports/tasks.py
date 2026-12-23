@@ -9,7 +9,12 @@ def create_query_snapshot(self):
     from nanopore import study_lock
     if not study_lock.job_allowed("Query snapshot"):
         return "Skipped: the study is locked (the last snapshot was taken at the lock)"
-    call_command("snapshot_queries")
+    # Runs at 00:05 in Tanzania: the counts belong to the day that has just ended
+    import datetime
+    from zoneinfo import ZoneInfo
+    from django.utils import timezone
+    day = timezone.now().astimezone(ZoneInfo("Africa/Dar_es_Salaam")).date() - datetime.timedelta(days=1)
+    call_command("snapshot_queries", date=day.isoformat())
     return "Query snapshot created"
 
 

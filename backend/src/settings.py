@@ -305,9 +305,10 @@ from celery.schedules import crontab
 # Celery Beat
 CELERY_BEAT_SCHEDULE = {
     # One snapshot of every query count per site (replaces the per-form snapshots)
+    # 00:05 Tanzania time: the count of the day that has just ended (dated that day)
     "daily_query_snapshot": {
         "task": "reports.tasks.create_query_snapshot",
-        "schedule": crontab(hour=23, minute=30),
+        "schedule": crontab(hour=0, minute=5),
     },
     # The Sunday emails are not here: they live in Django admin > Periodic Tasks so their
     # time can be changed there (notifications/schedules.py).

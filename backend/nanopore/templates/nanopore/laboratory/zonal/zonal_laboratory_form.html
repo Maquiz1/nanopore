@@ -38,7 +38,7 @@
 
                         {% if form.lab_number_only %}
                         <!-- Dar es Salaam (CTRL): lab number only -->
-                        {% if object and access.view.ctrl_isolates %}
+                        {% if object and access.view.ctrl_dar %}
                         <div class="alert alert-info py-2 small">
                             Nanopore sequencing and the LPA checkboxes are on CTRL's own forms:
                             <a href="{% url 'nanopore:ctrl-dar-nanopore' object.pk %}?next={{ request.get_full_path|urlencode }}">Nanopore sequencing</a> ·
@@ -53,8 +53,9 @@
                             Results come from the TBLIS upload, which merges them using this lab number.
                             The isolate number, Nanopore and LPA checkboxes have their own forms under CTRL work.
                         </div>
+                        {% include "nanopore/laboratory/zonal/_sample_receipt.html" %}
                         <div class="row g-3 mb-3">
-                            <div class="col-md-4">
+                            <div class="col-md-4" data-receipt-results>
                                 {{ form.unique_lab_no.label_tag }}{{ form.unique_lab_no }}
                                 {% for error in form.unique_lab_no.errors %}
                                 <div class="text-danger">{{ error }}</div>
@@ -73,6 +74,8 @@
                         <div class="p-2 mb-3 bg-secondary text-white rounded">
                             <h5 class="mb-0">Specimen Receipt</h5>
                         </div>
+                        {% include "nanopore/laboratory/zonal/_sample_receipt.html" %}
+                        <div data-receipt-results>
                         <div class="row g-3 mb-3">
                             <div class="col-md-3">
                                 {{ form.date_sputum_received.label_tag }}
@@ -151,14 +154,17 @@
                         <div class="row g-3 mb-3">
                             <div class="col-md-4" id="culture-isolate" style="display:none;">{{ form.culture_isolate.label_tag }}{{ form.culture_isolate }}</div>
                             <div class="col-md-4" id="isolate-date" style="display:none;">{{ form.isolate_date.label_tag }}{{ form.isolate_date }}</div>
-                            <div id="isolate-unique-lab-no" style="display:none;"></div>
+                            <div class="col-md-4" id="isolate-unique-lab-no" style="display:none;">
+                                {% if form.isolate_unique_lab_no %}{{ form.isolate_unique_lab_no.label_tag }}{{ form.isolate_unique_lab_no }}
+                                {% for error in form.isolate_unique_lab_no.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}{% endif %}
+                            </div>
                         </div>
 
                         <!-- Isolate number: entered at CTRL. Phenotypic DST: from the TB-LIS upload (nanopore/zonal_rules.py) -->
                         <div id="phenotypic-dst-header" class="alert alert-info mb-3" style="display:none;">
                             <div id="phenotypic-performed">
-                                <strong>From CTRL:</strong> CTRL enters the isolate unique lab number, and the phenotypic DST comes from the TB-LIS upload using that number.
-                                {% if access.edit.ctrl_isolates and object %}<a href="{% url 'nanopore:ctrl-isolate-update' object.pk %}?next={{ request.get_full_path|urlencode }}">Open the CTRL form</a>{% endif %}
+                                <strong>Isolate number and DST:</strong> CTRL or this laboratory enters the isolate unique lab number; the phenotypic DST comes from the TB-LIS upload using that number.
+                                {% if access.isolate_numbers and object %}<a href="{% url 'nanopore:ctrl-isolate-update' object.pk %}?next={{ request.get_full_path|urlencode }}">Open the CTRL form</a>{% endif %}
                                 {% if form.ctrl_values %}
                                 <ul class="mb-0 mt-2">
                                     {% for label, value in form.ctrl_values %}<li>{{ label }}: <strong>{{ value }}</strong></li>{% endfor %}
@@ -338,6 +344,7 @@
                         </div>
                         {% include "nanopore/laboratory/zonal/_nanopore_section.html" %}
 
+                        </div>{# data-receipt-results #}
                         <!-- Remarks -->
                         <div class="p-2 mb-3 bg-secondary text-white rounded">
                             <h5 class="mb-0">Remarks</h5>
@@ -379,6 +386,7 @@
 <script src="{% static 'custom_js/second_line_lpa_fields.js' %}"></script>
 <script src="{% static 'custom_js/nanopore_section.js' %}?v=runs2"></script>
 {% endif %}
+<script src="{% static 'custom_js/sample_receipt.js' %}?v=1"></script>
 {% endblock %}
 
 

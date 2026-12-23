@@ -2,7 +2,10 @@ ZONAL_LABELS = {
     "screening":"PID",
     
     # Specimen Receipt
-    
+    "sputum_received": "1(a). Sputum sample received in the laboratory?",
+    "sputum_not_received_reason": "1(b). Why was the sample not received?",
+    "sputum_not_received_other": "1(c). Other reason, specify",
+
     "date_sputum_received":"2. Date sputum sample received in laboratory",
     "appearance":"3. Appearance",
     "sample_volume":"4. Approximate volume",

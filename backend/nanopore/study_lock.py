@@ -224,7 +224,7 @@ def edit_block(user, form, obj):
         if getattr(user, "is_superuser", False) and obj is not None and open_correction(owner(obj)[2]):
             return None
         return locked
-    if form == access.EDCS_TBLIS or form == access.CTRL_ISOLATES:
+    if form in (access.EDCS_TBLIS, access.CTRL_ISOLATES, access.CTRL_DAR):
         form, pk = access.ZONAL_LAB, owner(obj)[1] if obj is not None else None
     if obj is not None and form not in VERIFIABLE_FORMS:
         form, pk, _ = owner(obj)

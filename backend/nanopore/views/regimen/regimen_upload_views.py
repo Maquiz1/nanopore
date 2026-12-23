@@ -134,3 +134,8 @@ class RegimenChangesCsvUploadView(FeatureAccessMixin, View):
                 f"Imported {count_created} new and updated {count_updated} regimen changes."
             )
         return redirect("nanopore:form-status-list")
+
+
+# Every change this upload saves is recorded with the file it came from (nanopore/history.py)
+from nanopore.history import csv_upload as _csv_upload  # noqa: E402
+RegimenChangesCsvUploadView.post = _csv_upload(RegimenChangesCsvUploadView.post, "Regimen CSV upload")

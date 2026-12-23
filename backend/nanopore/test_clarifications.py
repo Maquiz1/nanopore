@@ -97,7 +97,7 @@ class SmallFixTests(DataSafetyBase):
         EdcsTblisZonal.objects.create(screening=self.dar, unique_lab_no="30001")
         self.client.force_login(self.make_user("ctrl_save", [access.LABORATORY_TECHNICIAN], sites=[self.ctrl]))
         response = self.client.post(reverse("nanopore:zonal-laboratory-update", args=[lab.pk]),
-                                    {"screening": self.dar.pk, "unique_lab_no": "30009", "next": "/",
+                                    {"sputum_received": 1, "screening": self.dar.pk, "unique_lab_no": "30009", "next": "/",
                                      "reason_for_change": "Lab number typed wrongly"})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(EdcsTblisZonal.objects.get(screening=self.dar).unique_lab_no, "30009")
@@ -267,7 +267,7 @@ class DarLabNumberTests(DataSafetyBase):
     def correct(self, number):
         self.client.force_login(self.make_user(f"ctrl_{number}", [access.LABORATORY_TECHNICIAN], sites=[self.ctrl]))
         response = self.client.post(reverse("nanopore:zonal-laboratory-update", args=[self.lab.pk]),
-                                    {"screening": self.dar.pk, "unique_lab_no": number, "next": "/",
+                                    {"sputum_received": 1, "screening": self.dar.pk, "unique_lab_no": number, "next": "/",
                                      "reason_for_change": "Lab number typed wrongly"})
         self.assertEqual(response.status_code, 302)
 
@@ -288,7 +288,7 @@ class DarLabNumberTests(DataSafetyBase):
         self.client.post(reverse("nanopore:zonal-upload-csv"), {"file": upload})
         record = self.edcs()
         self.assertEqual((record.unique_lab_no, record.mgit_results), ("30002", self.negative))
-        self.assertEqual(record.history.order_by("-history_date", "-history_id").first().history_source, "Zonal Lab CSV upload")
+        self.assertEqual(record.history.order_by("-history_date", "-history_id").first().history_source, "Zonal Lab CSV upload: zonal.csv")
 
     def _superuser(self):
         from django.contrib.auth.models import User

@@ -1,5 +1,6 @@
 from nanopore.forms.laboratory.lpa_rules import relax_lpa_lines, require_lpa_lines_when_done
 from nanopore.forms.laboratory.nanopore_rules import settle_nanopore
+from nanopore import sample_receipt
 from nanopore.zonal_rules import CTRL_FIELDS, LAB_NUMBER_ONLY_FIELDS, ctrl_answers, is_lab_number_only
 from django import forms
 from nanopore.forms.reason_for_change import REASON, ReasonForChangeMixin
@@ -13,7 +14,8 @@ class ZonalLaboratoryForm(ReasonForChangeMixin, forms.ModelForm):
         model = ZonalLaboratory
         fields = [
             "screening", 
-            # Specimen Receipt
+            # Specimen Receipt: 1(a)-(c) first (nanopore/sample_receipt.py)
+            "sputum_received", "sputum_not_received_reason", "sputum_not_received_other",
             "date_sputum_received", "appearance", "sample_volume", "unique_lab_no",
             
             # Culture
@@ -248,6 +250,7 @@ class ZonalLaboratoryForm(ReasonForChangeMixin, forms.ModelForm):
             "nano_streptomycin": forms.Select(attrs={"class": "form-select"}),
             
             "remarks": forms.Textarea(attrs={"class": "form-control", "rows": 2}),   
+            **sample_receipt.receipt_widgets(),
         }
 
 
@@ -294,6 +297,7 @@ class ZonalLaboratoryForm(ReasonForChangeMixin, forms.ModelForm):
         self.fields["second_line_lpa"].required = True
         self.fields["nanopore_done"].required = True
         relax_lpa_lines(self)  # first/second-line LPA: required only when LPA = Yes (see clean)
+        sample_receipt.setup(self)
 
         
         # Keep readonly display in template
@@ -313,15 +317,28 @@ class ZonalLaboratoryForm(ReasonForChangeMixin, forms.ModelForm):
                 if name not in LAB_NUMBER_ONLY_FIELDS and name != REASON:
                     del self.fields[name]
         else:
-            # Other zones: these come from CTRL and TBLIS; here they are only shown.
-            for name in CTRL_FIELDS:
+            # Other zones: the DST comes from TBLIS; here it is only shown. The isolate
+            # number may be entered by CTRL or by the zone (results can come back to the zone).
+            for name in CTRL_FIELDS[1:]:
                 del self.fields[name]
-            self.ctrl_values = ctrl_answers(self.instance)
+            self.ctrl_values = ctrl_answers(self.instance, CTRL_FIELDS[1:])
+
+    def clean_isolate_unique_lab_no(self):
+        from nanopore.zonal_rules import isolate_number_problem
+        value = (self.cleaned_data.get("isolate_unique_lab_no") or "").strip() or None
+        problem = isolate_number_problem(value, self.instance)
+        if problem:
+            raise ValidationError(problem)
+        return value
 
     def clean(self):
         cleaned_data = super().clean()
-        require_lpa_lines_when_done(self, cleaned_data)
-        settle_nanopore(self, cleaned_data)
+        if sample_receipt.is_no(cleaned_data.get("sputum_received")):
+            sample_receipt.settle(self, cleaned_data)  # nothing below 1(a) is asked
+        else:
+            require_lpa_lines_when_done(self, cleaned_data)
+            settle_nanopore(self, cleaned_data)
+            sample_receipt.settle(self, cleaned_data)
         screening = cleaned_data.get("screening")
         if screening and self.instance.pk is None:
             if hasattr(screening, "zonal_laboratory"):

@@ -684,6 +684,8 @@ def _rebuild_edcs(e_zonal, z_lab, clean_row):
     # If we have TBLIS data (because this is a Zonal record), overlay the transformations!
     if clean_row:
         apply_tblis_transformations(e_zonal, clean_row, z_lab.unique_lab_no)
+        if e_zonal.sputum_received_id is None and e_zonal.date_sputum_received:
+            e_zonal.sputum_received_id = 1  # TB-LIS received it (1(a) not answered on the form yet)
         e_zonal.save()
         
     return e_zonal

@@ -20,7 +20,7 @@ class QueriesOverviewTests(AccessTestBase):
         self.client.force_login(admin)
         page = self.client.get(reverse("reports:all_queries_overview"))
         self.assertEqual(page.context["grand_total"], page.context["context_total_issues"])
-        self.assertEqual({f["key"] for f in page.context["forms"]}, set(access.ALL_FORMS) | {"ctrl_dar_work"})
+        self.assertEqual({f["key"] for f in page.context["forms"]}, set(access.ALL_FORMS - {access.CTRL_DAR}) | {"ctrl_dar_work"})
         # A zone filter counts only that zone
         zone = self.client.get(reverse("reports:all_queries_overview"), {"zone": self.zone_b.pk})
         self.assertLessEqual(zone.context["grand_total"], page.context["grand_total"])
@@ -28,7 +28,7 @@ class QueriesOverviewTests(AccessTestBase):
         lab = self.make_user("lab", [access.LABORATORY_TECHNICIAN], zones=[self.zone_a])
         self.client.force_login(lab)
         page = self.client.get(reverse("reports:all_queries_overview"))
-        self.assertEqual({f["key"] for f in page.context["forms"]}, {access.ZONAL_LAB, access.EDCS_TBLIS})
+        self.assertEqual({f["key"] for f in page.context["forms"]}, {access.ZONAL_LAB, access.EDCS_TBLIS, access.CTRL_ISOLATES})
         self.assertEqual(page.context["grand_total"], page.context["context_total_issues"])
 
     def test_query_pages_open(self):

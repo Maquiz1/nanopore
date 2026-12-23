@@ -11,8 +11,9 @@ YES = 1
 
 class CtrlIsolateForm(ReasonForChangeMixin, forms.ModelForm):
     """
-    Question 11 for another zone's form (CTRL or the site may answer it), and the number CTRL
-    gives the isolate; the DST then comes from the TBLIS upload by that number.
+    Question 11 for another zone's form, and the isolate's unique lab number: CTRL or the zone's
+    laboratory may enter it (results can be sent back to the zone). The DST then comes from the
+    TBLIS upload by that number, so a number used by another participant is refused.
     """
     FIELDS = ("culture_isolate", "isolate_date", "isolate_unique_lab_no")
 
@@ -25,6 +26,14 @@ class CtrlIsolateForm(ReasonForChangeMixin, forms.ModelForm):
             "isolate_date": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
             "isolate_unique_lab_no": forms.TextInput(attrs={"class": "form-control"}),
         }
+
+    def clean_isolate_unique_lab_no(self):
+        from nanopore.zonal_rules import isolate_number_problem
+        value = (self.cleaned_data.get("isolate_unique_lab_no") or "").strip() or None
+        problem = isolate_number_problem(value, self.instance)
+        if problem:
+            raise forms.ValidationError(problem)
+        return value
 
     def clean(self):
         cleaned = super().clean()

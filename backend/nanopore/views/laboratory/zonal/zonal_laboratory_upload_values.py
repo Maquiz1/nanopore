@@ -224,7 +224,7 @@ class ZonalLabCsvUploadView(FeatureAccessMixin, View):
                     "remarks": row.get("Remarks") or None,
                 }
 
-                with transaction.atomic(), history.source("Zonal Lab CSV upload"):  # a row saves whole or not at all
+                with transaction.atomic(), history.source(f"Zonal Lab CSV upload: {getattr(file, 'name', 'file')}"[:200]):  # a row saves whole or not at all
                     lab, created = ZonalLaboratory.objects.update_or_create(
                         screening=screening, defaults=defaults
                     )

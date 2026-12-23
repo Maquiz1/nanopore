@@ -4,7 +4,7 @@ Daily query counts for the Query trends page.
 `take_snapshot()` counts every open query per site (and once for all sites) with
 the same functions the live query pages and the sidebar use, so a day's snapshot
 equals what the pages showed that day. Run it daily: `manage.py snapshot_queries`
-(Celery Beat does this at 23:30).
+(Celery Beat does this at 00:05 Tanzania time, dated the day that has just ended).
 """
 import time
 
@@ -66,7 +66,7 @@ SOURCES = (
      lambda u, s, z=None: _counts(get_regimen_dq(get_regimen_queryset(u, z, s))[1], "regimen")),
     ("zonal_lab", "Zonal Lab",
      lambda u, s, z=None: get_zonal_counts(u, apps.get_model("nanopore", "ZonalLaboratory"), z, s)[0]),
-    ("ctrl_isolates", "CTRL isolates", lambda u, s, z=None: get_ctrl_isolate_counts(u, z, s)),
+    ("ctrl_isolates", "Culture isolates", lambda u, s, z=None: get_ctrl_isolate_counts(u, z, s)),
     ("ctrl_dar_work", "CTRL work (Dar)", lambda u, s, z=None: get_ctrl_dar_counts(u, z, s)),
     ("edcs_tblis", "EDCS / TBLIS",
      lambda u, s, z=None: get_zonal_counts(u, apps.get_model("nanopore", "EdcsTblisZonal"), z, s)[0]),

@@ -22,7 +22,8 @@ LAB_NUMBER_ONLY_ZONE = "dar es salaam"
 LAB_NUMBER_ONLY_Q = Q(screening__site__district__region__zone__name__iexact=LAB_NUMBER_ONLY_ZONE)
 
 # Fields of the Dar es Salaam Zonal Lab form
-LAB_NUMBER_ONLY_FIELDS = ("screening", "unique_lab_no", "remarks")
+LAB_NUMBER_ONLY_FIELDS = ("screening", "sputum_received", "sputum_not_received_reason", "sputum_not_received_other",
+                          "unique_lab_no", "remarks")
 NANOPORE_PREFIXES = ("nano", "epi_to_me", "sequencing_")
 
 CTRL_FIELDS = (
@@ -33,6 +34,21 @@ CTRL_FIELDS = (
     "second_line_dst_performed", "second_line_dst_performed_date", "second_line_dst_results_date",
     "levofloxacin", "bedaquiline", "linezolid", "clofazimine", "cycloserine", "delamanid", "pretomanid",
 )
+
+
+def isolate_number_problem(value, record):
+    """Why an isolate unique lab number can't be used (None when it can). It is the number TB-LIS
+    merges the DST by, so it must belong to one participant only: no other Zonal Lab form may use
+    it as its isolate number or as its own lab number."""
+    value = (value or "").strip()
+    if not value:
+        return None
+    ZonalLaboratory = apps.get_model("nanopore", "ZonalLaboratory")
+    others = ZonalLaboratory.objects.exclude(pk=getattr(record, "pk", None))
+    taken = (others.filter(isolate_unique_lab_no__iexact=value) | others.filter(unique_lab_no__iexact=value)).select_related("screening").first()
+    if taken:
+        return f"{value} is already used by {taken.screening.pid}. Each isolate number belongs to one participant."
+    return None
 
 
 def ctrl_answers(record, names=CTRL_FIELDS):

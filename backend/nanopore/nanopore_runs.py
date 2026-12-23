@@ -11,11 +11,12 @@ run is kept, with its own answers to 20(b)-21(h). The Zonal Lab's own answers st
   * Records sequenced before runs existed keep what was typed until a run is added (from 25 Nov 2026).
 """
 from django import forms
+from django.db.models import Q
 from django.forms import inlineformset_factory
 
 from common.labels.laboratory.zonal.zonal_labels import ZONAL_LABELS
 from nanopore.models import NanoporeRun, ZonalLaboratory
-from nanopore.models.nanopore_run import FAILED, PASSED
+from nanopore.models.nanopore_run import FAILURE_OTHER, FAILED, PASSED
 from options.models import NanoporeSequencingDelayedReasons, NanoporeSequencingResults
 
 FAILED_RESULT_VALUE = 4  # NanoporeSequencingResults "Failed"
@@ -64,6 +65,11 @@ class RunForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["nanopore_results"].queryset = NanoporeSequencingResults.objects.order_by("value")
         self.fields["sequencing_delayed_reasons"].queryset = NanoporeSequencingDelayedReasons.objects.order_by("value")
+        # Options > Nanopore Failure Reason Options in Django admin; a run saved with a reason since retired keeps it
+        from options.models import NanoporeFailureReason
+        current = getattr(self.instance, "failure_reason_id", None)
+        self.fields["failure_reason"].queryset = NanoporeFailureReason.objects.filter(
+            Q(is_active=True) | Q(pk=current)).order_by("value")
         # Asked on every run (the rest follow from these answers)
         for name in ("run_date", "run_number", "epi_to_me", "nanopore_results", "sequencing_delayed"):
             self.fields[name].required = True
@@ -102,12 +108,12 @@ class RunForm(forms.ModelForm):
         self._require(cleaned, ("nanopore_results",))
         if getattr(cleaned.get("nanopore_results"), "value", None) == FAILED_RESULT_VALUE:
             self._require(cleaned, ("failure_reason",), "Required when the run failed.")
-            if cleaned.get("failure_reason") == "other":
+            if getattr(cleaned.get("failure_reason"), "value", None) == FAILURE_OTHER:
                 self._require(cleaned, ("failure_other",), "Required when the reason is Other.")
             else:
                 cleaned["failure_other"] = ""
         else:
-            cleaned["failure_reason"], cleaned["failure_other"] = "", ""
+            cleaned["failure_reason"], cleaned["failure_other"] = None, ""
         # 21(f)-(h): a delay, its days and reasons
         self._require(cleaned, ("sequencing_delayed",))
         if getattr(cleaned.get("sequencing_delayed"), "pk", None) == YES:
@@ -213,7 +219,9 @@ def option_ids():
     """The option ids the run cards' show/hide needs (they can differ between databases)."""
     failed = NanoporeSequencingResults.objects.filter(value=FAILED_RESULT_VALUE).values_list("pk", flat=True).first()
     other = NanoporeSequencingDelayedReasons.objects.filter(value=OTHER_REASON).values_list("pk", flat=True).first()
-    return {"failed": failed or "", "other": other or "", "yes": YES}
+    from options.models import NanoporeFailureReason
+    failure_other = NanoporeFailureReason.objects.filter(value=FAILURE_OTHER).values_list("pk", flat=True).first()
+    return {"failed": failed or "", "other": other or "", "yes": YES, "failure_other": failure_other or ""}
 
 
 def saved_runs_changed(formset):

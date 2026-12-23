@@ -59,17 +59,35 @@ class CtrlIsolatesTests(AccessTestBase):
         self.assertNotIn(self.pid("B1"), self.visible_pids(self.ctrl_tech))
         self.assertEqual(self.client.get(reverse("nanopore:zonal-laboratory-update", args=[self.b_lab.pk])).status_code, 404)
 
-    def test_zonal_lab_no_longer_gets_ctrl_queries(self):
+    def test_zonal_lab_sees_culture_isolates_of_its_own_sites(self):
         stats, total = get_zonal_counts(self.zone_b_tech, ZonalLaboratory)
-        self.assertNotIn("missing_isolate_unique_lab_no", stats)
+        self.assertNotIn("missing_isolate_unique_lab_no", stats)  # counted once, on Culture isolates
         self.assertNotIn("missing_phenotypic_performed", stats)
         self.client.force_login(self.zone_b_tech)
         page = self.client.get(reverse("reports:zonal_quality_report"))
-        self.assertContains(page, "comes from the TB-LIS upload")
-        self.assertNotContains(page, reverse(PAGE))
-        self.assertEqual(page.context["context_ctrl_isolates_report_total"], 0)
-        self.assertEqual(self.client.get(reverse(PAGE)).status_code, 403)
-        self.assertEqual(self.client.get(self.form_url()).status_code, 403)
+        self.assertContains(page, reverse(PAGE))  # Culture isolates, like other queries (Dec 2026)
+        from reports.services.zonal_dq import get_ctrl_isolate_counts
+        self.assertEqual(page.context["context_ctrl_isolates_report_total"], sum(get_ctrl_isolate_counts(self.zone_b_tech).values()))
+        listed = {row["z"].pk for row in self.client.get(reverse(PAGE)).context["rows"]}
+        self.assertTrue(listed <= set(ZonalLaboratory.objects.filter(screening__site__in=[self.b1]).values_list("pk", flat=True)))
+        self.assertEqual(self.client.get(self.form_url()).status_code, 200)
+        # CTRL's own Dar es Salaam forms stay CTRL's
+        self.assertTrue(access.can_edit(self.zone_b_tech, access.CTRL_ISOLATES))
+        self.assertFalse(access.can_edit(self.zone_b_tech, access.CTRL_DAR))
+        self.assertTrue(access.can_edit(self.ctrl_tech, access.CTRL_DAR))
+
+    def test_an_isolate_number_belongs_to_one_participant(self):
+        from nanopore.forms.laboratory.zonal.ctrl_isolate_form import CtrlIsolateForm
+        ZonalLaboratory.objects.filter(pk=self.zonal_labs["A1"].pk).update(isolate_unique_lab_no="ISO-9")
+        form = CtrlIsolateForm({"culture_isolate": self.isolate_yes.pk, "isolate_date": "2025-04-01",
+                                "isolate_unique_lab_no": " iso-9 "}, instance=self.b_lab)
+        self.assertIn("isolate_unique_lab_no", form.errors)
+        form = CtrlIsolateForm({"culture_isolate": self.isolate_yes.pk, "isolate_date": "2025-04-01",
+                                "isolate_unique_lab_no": "LAB-A2"}, instance=self.b_lab)  # another's lab number
+        self.assertIn("isolate_unique_lab_no", form.errors)
+        form = CtrlIsolateForm({"culture_isolate": self.isolate_yes.pk, "isolate_date": "2025-04-01",
+                                "isolate_unique_lab_no": "ISO-10"}, instance=self.b_lab)
+        self.assertTrue(form.is_valid(), form.errors)
 
     def test_each_query_is_counted_once(self):
         EdcsTblisZonal.objects.create(screening=self.screenings["B1"], unique_lab_no="LAB-B1", culture_isolate=self.isolate_yes)
@@ -160,11 +178,11 @@ class CtrlIsolatesTests(AccessTestBase):
         ZonalLaboratory.objects.filter(pk=self.b_lab.pk).update(isolate_unique_lab_no="ISO-3")
         lab = ZonalLaboratory.objects.get(pk=self.b_lab.pk)
         form = ZonalLaboratoryForm(instance=lab, screening_instance=lab.screening)
-        for name in CTRL_FIELDS:
+        for name in CTRL_FIELDS[1:]:  # the DST: from TB-LIS
             self.assertNotIn(name, form.fields)
-        self.assertIn("ISO-3", [value for _, value in form.ctrl_values])
+        self.assertEqual(form["isolate_unique_lab_no"].value(), "ISO-3")  # the zone may enter the number too
         self.client.force_login(self.zone_b_tech)
-        self.assertContains(self.client.get(reverse("nanopore:zonal-laboratory-update", args=[lab.pk])), "From CTRL:")
+        self.assertContains(self.client.get(reverse("nanopore:zonal-laboratory-update", args=[lab.pk])), "Isolate number and DST:")
 
     def test_number_without_submission_is_flagged(self):
         ZonalLaboratory.objects.filter(pk=self.b_lab.pk).update(culture_isolate=self.isolate_no, isolate_unique_lab_no="ISO-4")

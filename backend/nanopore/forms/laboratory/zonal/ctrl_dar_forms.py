@@ -22,7 +22,17 @@ def _meta(names):
     }
 
 
-class DarNanoporeForm(ReasonForChangeMixin, forms.ModelForm):
+class NotReceivedRefused:
+    """1(a) = No on the Zonal Lab form: the sample never reached the laboratory, so nothing is entered."""
+
+    def refuse_if_not_received(self):
+        from nanopore.sample_receipt import NO
+        zonal = getattr(getattr(self.instance, "screening", None), "zonal_laboratory", None)
+        if getattr(self.instance, "sputum_received_id", None) == NO or getattr(zonal, "sputum_received_id", None) == NO:
+            raise forms.ValidationError("The sample was not received (Zonal Lab 1(a) = No): nothing is entered here.")
+
+
+class DarNanoporeForm(NotReceivedRefused, ReasonForChangeMixin, forms.ModelForm):
     """
     Section 7 / CTRL's Nanopore form. The runs (20(b), nanopore/nanopore_runs.py) give the final
     sequencing date, and "Failed" while no run has passed; 21 and 22 are answered for the passing run.
@@ -52,6 +62,7 @@ class DarNanoporeForm(ReasonForChangeMixin, forms.ModelForm):
         return changed + ["nanopore runs"] if self.runs_changed else changed
 
     def clean(self):
+        self.refuse_if_not_received()
         cleaned = super().clean()
         runs = self.runs
         if _answered_yes(cleaned, "nanopore_done"):
@@ -70,9 +81,13 @@ class DarNanoporeForm(ReasonForChangeMixin, forms.ModelForm):
     has_answers = True
 
 
-class DarLpaForm(ReasonForChangeMixin, forms.ModelForm):
+class DarLpaForm(NotReceivedRefused, ReasonForChangeMixin, forms.ModelForm):
     """Only the checkboxes of the LPA lines TBLIS says were done; both are required then."""
     Meta = type("Meta", (), _meta(("first_line_drugs", "second_line_drugs")))
+
+    def clean(self):
+        self.refuse_if_not_received()
+        return super().clean()
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

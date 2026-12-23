@@ -93,7 +93,7 @@ def sites_at_a_glance(user):
             if form == "missing_forms":
                 if can_see_queries(user, query):
                     rows[row["site_id"]].missing += row["n"]
-            elif can_see_queries(user, access.CTRL_ISOLATES if form == "ctrl_dar_work" else form):
+            elif can_see_queries(user, access.CTRL_DAR if form == "ctrl_dar_work" else form):
                 rows[row["site_id"]].queries += row["n"]
 
     # Flags: well behind the overall figures

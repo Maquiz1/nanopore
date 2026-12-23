@@ -47,9 +47,9 @@ class HistoryTests(DataSafetyBase):
         user = self.make_user("ds_hist", [access.DATA_SPECIALIST], zones=[self.dar.site.district.region.zone])
         self.client.force_login(user)
         url = reverse("nanopore:zonal-laboratory-update", args=[lab.pk])
-        page = self.client.post(url, {"screening": self.dar.pk, "unique_lab_no": "30001", "remarks": "After", "next": "/"})
+        page = self.client.post(url, {"sputum_received": 1, "screening": self.dar.pk, "unique_lab_no": "30001", "remarks": "After", "next": "/"})
         self.assertIn("reason_for_change", page.context["form"].errors)  # correcting a saved answer needs a reason
-        response = self.client.post(url, {"screening": self.dar.pk, "unique_lab_no": "30001", "remarks": "After",
+        response = self.client.post(url, {"sputum_received": 1, "screening": self.dar.pk, "unique_lab_no": "30001", "remarks": "After",
                                           "reason_for_change": "Typo on the paper form", "next": "/"})
         self.assertEqual(response.status_code, 302)
         last = self.entries(lab)[-1]
@@ -61,7 +61,7 @@ class HistoryTests(DataSafetyBase):
         lab.delete()
         self.client.force_login(self.make_user("ctrl_hist", [access.LABORATORY_TECHNICIAN], sites=[self.ctrl]))
         response = self.client.post(reverse("nanopore:zonal-laboratory-create") + f"?screening={self.dar.pk}",
-                                    {"screening": self.dar.pk, "unique_lab_no": "30002", "next": "/"})
+                                    {"sputum_received": 1, "screening": self.dar.pk, "unique_lab_no": "30002", "next": "/"})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(ZonalLaboratory.objects.get(screening=self.dar).history.get().history_type, "+")
 

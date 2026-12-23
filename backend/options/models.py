@@ -995,3 +995,39 @@ class NanoporeSequencingDelayedReasons(models.Model):
     
 
 
+
+
+class SputumNotReceivedReason(models.Model):
+    """Zonal Lab 1(b): why the sputum sample did not reach the laboratory."""
+    value = models.IntegerField(unique=True)
+    name = models.CharField(max_length=200, unique=True)
+    description = models.TextField(blank=True, null=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Sputum Not Received Reason Option"
+        verbose_name_plural = "Sputum Not Received Reason Options"
+        ordering = ["value"]
+
+    def __str__(self):
+        return self.name
+
+
+class NanoporeFailureReason(models.Model):
+    """Why a Nanopore sequencing run failed (Nanopore runs)."""
+    value = models.IntegerField(unique=True)
+    name = models.CharField(max_length=200, unique=True)
+    description = models.TextField(blank=True, null=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Nanopore Failure Reason Option"
+        verbose_name_plural = "Nanopore Failure Reason Options"
+        ordering = ["value"]
+
+    def __str__(self):
+        return self.name

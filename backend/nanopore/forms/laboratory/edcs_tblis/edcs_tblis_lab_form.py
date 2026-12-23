@@ -11,6 +11,7 @@ class EdcsTblisZonalForm(forms.ModelForm):
         fields = [
             "screening", 
             # Specimen Receipt
+            "sputum_received", "sputum_not_received_reason", "sputum_not_received_other",
             "date_sputum_received", "appearance", "sample_volume", "unique_lab_no",
             
             # Culture

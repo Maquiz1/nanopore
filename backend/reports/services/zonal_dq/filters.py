@@ -3,6 +3,12 @@ from reports.constants.zona_mapping import CTRL_QUERIES, WAITING_FOR_DST, ZONAL_
 from nanopore.models import EdcsTblisZonal, ZonalLaboratory
 from nanopore.zonal_rules import LAB_NUMBER_ONLY_Q, NANOPORE_PREFIXES
 
+from nanopore.sample_receipt import NO as NOT_RECEIVED, OTHER as OTHER_REASON
+
+# Asked on every Zonal Lab form, Dar es Salaam's too (CTRL answers 1(a)-(c) with the lab number)
+RECEIPT_KEYS = ("missing_unique_lab_no", "missing_sputum_received", "missing_sputum_not_received_reason",
+                "missing_sputum_not_received_other")
+
 DST_AFTER_12A = (
     "missing_first_line_dst_performed", "missing_first_line_dst_performed_date", "missing_first_line_dst_results_date",
     "missing_first_line_dst_results", "missing_second_line_dst_performed", "missing_second_line_dst_performed_date",
@@ -26,6 +32,9 @@ def get_zonal_dq_filters(model):
     del filters[WAITING_FOR_DST]  # information, not a query: waiting_for_dst_filter()
     if model is ZonalLaboratory:
         return {key: q for key, q in filters.items() if key not in CTRL_QUERIES}
+    # 1(a)-(c) are answered on the Zonal Lab form: counted there once
+    for key in RECEIPT_KEYS[1:]:
+        del filters[key]
     # Dar es Salaam has no isolate questions (question 11 is Na)
     for key in ("missing_culture_isolate", "missing_isolate_date", "missing_isolate_unique_lab_no", "isolate_no_not_submitted"):
         del filters[key]
@@ -216,9 +225,20 @@ def _all_filters(model):
         if key == "missing_nanopore_drug_results":
             q &= Q(nanopore_results=1)
 
-        # Dar es Salaam Zonal Lab records only hold the lab number; their results
+        # 1(a) sample received? A receipt date says it was (TB-LIS gives Dar es Salaam's)
+        if key == "missing_sputum_received":
+            q &= Q(date_sputum_received__isnull=True)
+        elif key == "missing_sputum_not_received_reason":
+            q &= Q(sputum_received=NOT_RECEIVED)
+        elif key == "missing_sputum_not_received_other":
+            q &= Q(sputum_received=NOT_RECEIVED, sputum_not_received_reason__value=OTHER_REASON)
+        else:
+            # 1(a) = No: the sample never reached the lab, so nothing else is asked
+            q &= ~Q(sputum_received=NOT_RECEIVED)
+
+        # Dar es Salaam Zonal Lab records only hold 1(a)-(c) and the lab number; their results
         # are checked on the merged EDCS/TBLIS records instead.
-        if model is ZonalLaboratory and key != "missing_unique_lab_no":
+        if model is ZonalLaboratory and key not in RECEIPT_KEYS:
             q &= ~LAB_NUMBER_ONLY_Q
 
         filters[key] = q

@@ -184,3 +184,17 @@ def record_restored(instance):
         instance._history_source = "Recycle Bin: restored"
         instance._history_starting_point = True
         records.create_historical_record(instance, "+")
+
+
+def csv_upload(post, label):
+    """Wrap an upload view's post: every change it saves is recorded as coming from
+    "<label>: <file name>" (bulk uploads give no reason per row, so the file is the reason)."""
+    from functools import wraps
+
+    @wraps(post)
+    def wrapped(view, request, *args, **kwargs):
+        upload = next(iter(request.FILES.values()), None)
+        name = getattr(upload, "name", "") or "file"
+        with source(f"{label}: {name}"[:200]):
+            return post(view, request, *args, **kwargs)
+    return wrapped

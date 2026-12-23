@@ -18,7 +18,7 @@ class ZonalFormTests(AccessTestBase):
 
     def data(self, **overrides):
         values = {
-            "screening": self.screening.pk, "date_sputum_received": "2025-03-02", "appearance": self.appearance.pk,
+            "sputum_received": 1, "screening": self.screening.pk, "date_sputum_received": "2025-03-02", "appearance": self.appearance.pk,
             "sample_volume": "3", "unique_lab_no": "NEW-A2", "culture_performed": self.no.pk,
             "xpert_xdr_performed": self.no.pk, "lpa": self.no.pk, "nanopore_done": self.no.pk,
         }

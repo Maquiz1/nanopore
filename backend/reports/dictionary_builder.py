@@ -46,7 +46,7 @@ DECISIONS = [
     # (ID, date, area, question, decision)
     ("D01", "2026-10", "Merge", "Which TB-LIS rows are merged?", "Dar es Salaam: Sputum with GeneXpert 'MTB Detected' or 'MTB Trace Detected', matched by unique lab number. Other zones: Isolate rows only, matched by the isolate number CTRL enters, giving the phenotypic DST only."),
     ("D02", "2026-10", "Who enters", "Who enters Dar es Salaam data that TB-LIS doesn't have?", "CTRL: the lab number and remarks on the Zonal Lab form, Nanopore on its Nanopore form, the LPA bands on its LPA form."),
-    ("D03", "2026-10", "Who enters", "Who enters other zones' data?", "The zone's laboratory on the Zonal Lab form, including Nanopore and LPA bands. CTRL enters the isolate number and may answer question 11."),
+    ("D03", "2026-10", "Who enters", "Who enters other zones' data?", "The zone's laboratory on the Zonal Lab form, including Nanopore and LPA bands. CTRL or the zone's laboratory enters the isolate number (changed Dec 2026, see D29); CTRL may answer question 11."),
     ("D04", "2026-10", "Queries", "Is EDCS/TBLIS edited?", "No: it is read only and rebuilt daily. Fixes are made on the Zonal Lab form, or in TB-LIS followed by a new upload."),
     ("D05", "2026-11", "Queries", "A Dar es Salaam positive culture without DST?", "Not a query: not every positive culture gets DST, and the DST comes from TB-LIS. Listed for information on the Positive culture, no DST page (above TB-LIS follow-up), where the study team decides whether to ask CTRL for DST, until an upload brings it (changed from 'stays a query', 25 Nov 2026)."),
     ("D06", "2026-11", "Queries", "Isolate sent to CTRL with DST not done (other zones)?", "Not a query: listed for information on the Positive culture, no DST page and under CTRL isolates > Waiting for DST once CTRL has entered the isolate number, until TB-LIS has the DST (changed from 'stays a query', 25 Nov 2026)."),
@@ -71,6 +71,10 @@ DECISIONS = [
     ("D25", "2026-11", "System Controls", "Closing a form to new records?", "'Allow new <form>' off: the form's Add buttons disappear, its create page refuses and its missing-forms count stops; saved records stay editable."),
     ("D26", "2026-11", "Database lock", "Locking a form or the study?", "An admin locks one form, or the whole study, with a reason (the study also needs LOCK typed). Locked: read and export only, no new records, changes, deletes or restores; a locked study also stops uploads, the nightly sync, the query snapshot and the weekly emails (a last snapshot is taken at the lock). Only a superuser unlocks, with a reason; every lock and unlock is logged."),
     ("D27", "2026-11", "Database lock", "Correcting data after a lock?", "A superuser opens a correction window on one participant with a reason (30 days, or until closed). Every change in it is saved in the history as 'Post-lock correction: <reason>' and listed on the Post-lock corrections page."),
+    ("D28", "2026-12", "Data dictionary", "The sputum sample never reached the laboratory?", "Zonal Lab 1(a) 'Sputum sample received in the laboratory?' (Yes / No) is asked first. No asks only 1(b) the reason, from a list (Options > Sputum Not Received Reason Options), and 1(c) when the reason is Other; every other answer is cleared and raises no query, date check or information list. A record with results can't be set to No until they are removed. Records saved before Dec 2026 with a receipt date, appearance, volume, culture answer or TB-LIS receipt date were set to Yes by the system (noted in their history); a blank 1(a) is a query."),
+    ("D29", "2026-12", "Who enters", "Who enters the isolate unique lab number (other zones)?", "CTRL, or the zone's own laboratory for its sites, because results can be sent back to the zone: on the Culture isolates page (renamed from CTRL isolates), the Zonal Lab form or its Isolate section. The number must belong to one participant: one already used by another Zonal Lab form, as its isolate or lab number, is refused. Like other queries, the Culture isolates queries go to whoever may fix them, for their own assignment: CTRL every other zone (automatically), the zone's laboratory its sites, data specialists / managers their zones."),
+    ("D30", "2026-12", "Options", "Where do the reason lists come from?", "Django admin > Options: Nanopore Failure Reason Options (why a run failed; earlier runs kept their reason) and Sputum Not Received Reason Options. A retired option (not active) stays on the records that used it."),
+    ("D31", "2026-12", "History", "Changes made outside the forms?", "The Django admin shows form records read only: they are corrected on their forms, with a reason. CSV bulk uploads record 'CSV upload: <file name>' as the source of every change. The nightly query count runs at 00:05 Tanzania time and is dated the day that has just ended."),
 ]
 
 CHANGE_LOG = [
@@ -83,6 +87,9 @@ CHANGE_LOG = [
      "columns (nanopore_runs, first and final run dates, no re-run planned and its reason). Decisions D21 updated and "
      "D22-D27 added: accepted checks, record verification, uploads leaving verified / accepted records as they are, "
      "closing forms to new records, form and study lock, post-lock corrections."),
+    ("0.5", "2026-12-23", "Zonal Lab 1(a)-(c) sputum sample received, with its reason list; the isolate number entered by CTRL or "
+     "the zone's laboratory, duplicates refused; Nanopore run failure reasons from an option list. Decision D03 updated, "
+     "D28-D31 added."),
 ]
 
 
