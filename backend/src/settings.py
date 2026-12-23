@@ -173,6 +173,8 @@ SESSION_ENGINE = "django.contrib.sessions.backends.db"  # Store sessions in DB (
 LOGIN_URL = "users:login"  # Redirect here if not logged in
 LOGIN_REDIRECT_URL = "dashboard:dashboard"  # Go here after successful login
 LOGOUT_REDIRECT_URL = "users:login"  # Redirect here after logout
+# A refused form (old page, ended session): back to login or the page, not a 403 (users/views/csrf/csrf_failure.py)
+CSRF_FAILURE_VIEW = "users.views.csrf.csrf_failure.csrf_failure"
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
 
 

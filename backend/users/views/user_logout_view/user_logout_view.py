@@ -46,7 +46,10 @@ def force_logout(request):
 class LogoutView(View):
     def post(self, request):
         logout(request)
-        messages.success(request, "You have been logged out successfully.")
+        if request.GET.get("timeout"):
+            messages.info(request, "You were logged out after 30 minutes without activity. Please log in again.")
+        else:
+            messages.success(request, "You have been logged out successfully.")
         return redirect('users:login')
 
     def get(self, request):

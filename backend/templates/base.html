@@ -149,19 +149,9 @@
             }
 
             function autoLogout() {
-                // Reliable POST submission for logout to trigger Django's redirect
-                const form = document.createElement('form');
-                form.method = 'POST';
-                form.action = logoutUrl;
-                
-                const csrfInput = document.createElement('input');
-                csrfInput.type = 'hidden';
-                csrfInput.name = 'csrfmiddlewaretoken';
-                csrfInput.value = csrfToken;
-                
-                form.appendChild(csrfInput);
-                document.body.appendChild(form);
-                form.submit();
+                // Open the logout page: a form posted with this page's token fails (403) when the
+                // token changed meanwhile (another tab logged in or out, the computer slept)
+                window.location.href = logoutUrl + "?timeout=1";
             }
 
             stayLoggedInBtn.addEventListener('click', function () {
