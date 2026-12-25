@@ -229,8 +229,27 @@ def is_isolate(row):
     return row.get("spectype", "").strip().lower() == "isolate"
 
 
-def filter_reason(row):
-    """None when the row is used for the merge, otherwise the reason it's left out."""
+# GeneXpert (or the specimen) not recorded in TB-LIS: the Clinic Lab Xpert of the study record with
+# that lab number decides instead (Dec 2026, data dictionary D01): MTB detected there -> used.
+FROM_CLINIC_XPERT = ("genexpert_missing", "specimen_missing")
+
+
+def filter_reason(row, clinic_detected=frozenset()):
+    """None when the row is used for the merge, otherwise the reason it's left out.
+    clinic_detected: Dar es Salaam lab numbers whose Clinic Lab Xpert is MTB detected
+    (tblis_status.clinic_xpert_detected)."""
+    reason = _filter_reason(row)
+    if reason in FROM_CLINIC_XPERT and row.get("labno", "").strip() in clinic_detected:
+        return None
+    return reason
+
+
+def used_clinic_xpert(row, clinic_detected):
+    """The row is used only because the Clinic Lab Xpert says MTB detected."""
+    return _filter_reason(row) in FROM_CLINIC_XPERT and row.get("labno", "").strip() in clinic_detected
+
+
+def _filter_reason(row):
     if is_isolate(row):
         return None
     spectype = row.get("spectype", "").strip().lower()
@@ -252,16 +271,17 @@ def filter_reason(row):
 FOLLOW_UP_REASONS = ("specimen_missing", "genexpert_missing")
 
 
-def follow_up_rows(rows):
+def follow_up_rows(rows, clinic_detected=frozenset()):
     """[(row, reason)] of the left-out rows to follow up (the TB-LIS follow-up page)."""
-    return [(row, filter_reason(row)) for row in rows if filter_reason(row) in FOLLOW_UP_REASONS]
+    return [(row, filter_reason(row, clinic_detected)) for row in rows
+            if filter_reason(row, clinic_detected) in FOLLOW_UP_REASONS]
 
 
-def filter_rows(rows):
+def filter_rows(rows, clinic_detected=frozenset()):
     """Split rows into the ones used for the merge and counts of the ones left out, by reason."""
     kept, left_out = [], Counter()
     for row in rows:
-        reason = filter_reason(row)
+        reason = filter_reason(row, clinic_detected)
         if reason:
             left_out[reason] += 1
         else:

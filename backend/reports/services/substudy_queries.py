@@ -29,7 +29,7 @@ class SubstudyQuery:
     title: str
     help: str
     forms: tuple              # shown to users who work on queries of any of these forms
-    q: Q
+    q: object                 # a Q, or a function giving one (worked out when the page is opened)
 
 
 QUERIES = (
@@ -77,6 +77,44 @@ QUERIES = (
         substudy_q(UNCATEGORIZED) & HAS_OUTCOME,
     ),
 )
+def xpert_differs_q():
+    """Dar es Salaam: the Clinic Lab Xpert and the TB-LIS GeneXpert of the same sample disagree
+    (data dictionary D32). TB-LIS's own answer counts here; a row used with the Clinic Lab Xpert
+    (TB-LIS had none) can't disagree."""
+    from nanopore import tblis_status
+    from nanopore.models import TblisRawData, ZonalLaboratory
+    from nanopore.substudy import substudy_case
+    from nanopore.edcs_tblis_cards import ctrl_q
+
+    labs = list(ZonalLaboratory.objects.filter(ctrl_q()).exclude(unique_lab_no__isnull=True).exclude(unique_lab_no="")
+                .annotate(substudy=substudy_case("screening__clinic_laboratory__"))
+                .values_list("screening_id", "unique_lab_no", "substudy"))
+    found = tblis_status.statuses([labno for _, labno, _ in labs])
+    used = {found[labno].raw_id for _, labno, _ in labs if labno in found and found[labno].used}
+    genexpert = dict(TblisRawData.objects.filter(pk__in=used).values_list("pk", "raw_data__peripheralres_genexpert"))
+    ids = []
+    for screening_id, labno, substudy in labs:
+        status = found.get(labno)
+        if status is None:
+            continue
+        tblis_detected = str(genexpert.get(status.raw_id) or "").strip().lower().startswith(("mtb detected", "mtb trace detected"))
+        if substudy == SUBSTUDY_2 and status.state == tblis_status.REJECTED and status.reason == "genexpert_not_detected":
+            ids.append(screening_id)
+        elif substudy == SUBSTUDY_4 and status.used and tblis_detected:
+            ids.append(screening_id)
+    return Q(pk__in=ids)
+
+
+QUERIES = QUERIES + (
+    SubstudyQuery(
+        "xpert_differs", "Xpert differs: Clinic Lab vs TB-LIS",
+        "Dar es Salaam: the Clinic Lab form and TB-LIS give a different Xpert result for the same sample "
+        "(one MTB detected, the other not detected). The Xpert decides the substudy, so one of them is wrong: "
+        "correct the Clinic Lab form, or ask CTRL to correct TB-LIS. TB-LIS's Not Detected is never overruled.",
+        (access.CLINIC_LAB, access.ZONAL_LAB),
+        xpert_differs_q,
+    ),
+)
 QUERIES_BY_KEY = {query.key: query for query in QUERIES}
 
 
@@ -110,7 +148,8 @@ def substudy_query_qs(user, query, zone_id=None, site_id=None, accepted=False):
 
 def all_substudy_query(user, query, zone_id=None, site_id=None):
     Screening = apps.get_model("nanopore", "Screening")
-    qs = scope_queryset(user, Screening.objects.filter(eligible=True), "site").filter(query.q)
+    q = query.q() if callable(query.q) else query.q
+    qs = scope_queryset(user, Screening.objects.filter(eligible=True), "site").filter(q)
     if zone_id:
         qs = qs.filter(site__district__region__zone_id=zone_id)
     if site_id:

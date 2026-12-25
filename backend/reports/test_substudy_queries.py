@@ -44,6 +44,7 @@ class SubstudyQueriesTests(SubstudyConsistencyTests):
             "ss4_with_outcome": 1,             # 002
             "uncategorized": 2,                # 004, 005: no Xpert result
             "uncategorized_with_outcome": 1,   # 005
+            "xpert_differs": 0,                # no TB-LIS rows here
         })
 
     def test_page_offers_the_fixes(self):
@@ -55,7 +56,7 @@ class SubstudyQueriesTests(SubstudyConsistencyTests):
 
     def test_lab_technician_sees_only_lab_queries(self):
         tech = self.make_user("tech", [access.LABORATORY_TECHNICIAN], zones=[self.zone_a])
-        self.assertEqual(set(substudy_query_counts(tech)), {"ss2_no_zonal", "ss4_with_zonal"})
+        self.assertEqual(set(substudy_query_counts(tech)), {"ss2_no_zonal", "ss4_with_zonal", "xpert_differs"})
         self.client.force_login(tech)
         page = self.client.get(reverse("reports:substudy_queries", args=["ss4_with_outcome"]))
         self.assertIn(page.context["selected"].key, {"ss2_no_zonal", "ss4_with_zonal"})  # not an outcome query

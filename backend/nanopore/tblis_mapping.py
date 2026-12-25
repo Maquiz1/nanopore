@@ -177,7 +177,7 @@ def upload_rules():
         ["Required columns", ", ".join(tblis_file.REQUIRED_COLUMNS)],
         ["Values", "Every value is read as text, so lab numbers stay exactly as exported."],
         ["Dates", "All dates become yyyy-mm-dd. Excel dates are used as they are. In CSV files the day/month order is worked out per file (a first part above 12 means dd/mm, a second part above 12 means mm/dd); if it can't be decided the file is refused. Dates that can't be read are reported by row and lab number and left empty."],
-        ["Rows used", "Sputum rows with peripheralres_genexpert starting with 'MTB Detected' or 'MTB Trace Detected', and Isolate rows (DST only, for other zones). All other rows are left out; their lab number and reason are kept, and the upload summary counts them by reason."],
+        ["Rows used", "Sputum rows with peripheralres_genexpert starting with 'MTB Detected' or 'MTB Trace Detected', and Isolate rows (DST only, for other zones). A row whose GeneXpert (or specimen) is Not Provided / blank is used too when its lab number is a Dar es Salaam study record whose Clinic Lab Xpert is MTB detected. All other rows are left out; their lab number and reason are kept, and the upload summary counts them by reason."],
         ["In the file and rejected", "The TBLIS values are removed at once: the record shows the Zonal Lab form's own values, and is listed under TB-LIS follow-up > Rejected. An older accepted result doesn't come back."],
         ["Not in the file", "The last accepted result stays, marked 'Not in latest file'. A record already rejected stays rejected."],
         ["Isolate DST", "Saved on the Zonal Lab form with a note of what the form had before. A blank in TBLIS puts that back; what the site entered is kept."],

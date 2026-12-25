@@ -32,6 +32,7 @@ from options.models import (
 
 from nanopore.substudy4_set_aside import set_aside_lab_numbers
 from nanopore.tblis_file import (
+    used_clinic_xpert,
     FILTER_REASONS, MAX_REPORTED_PROBLEMS, TblisFileError, filter_reason, filter_rows, follow_up_rows, is_isolate,
     read_tblis_file,
 )
@@ -732,7 +733,9 @@ def process_raw_tblis_upload(self, filepath, user_id=None, source_filename=None,
     except TblisFileError as exc:
         return {"state": "SUCCESS", "file_error": str(exc), "preview": dry_run, "errors": []}
 
-    kept_rows, left_out = filter_rows(prepared["rows"])
+    detected = tblis_status.clinic_xpert_detected()  # GeneXpert not recorded: the Clinic Lab Xpert decides
+    kept_rows, left_out = filter_rows(prepared["rows"], detected)
+    from_clinic = sum(used_clinic_xpert(row, detected) for row in kept_rows)
     # A file older than the last upload would become the latest and undo newer results
     latest = TblisUploadBatch.objects.first()
     file_newest = max((row.get("rctdate", "")[:10] for row in kept_rows), default="")
@@ -745,6 +748,7 @@ def process_raw_tblis_upload(self, filepath, user_id=None, source_filename=None,
         "rows_in_file": len(prepared["rows"]),
         "rows_kept": len(kept_rows),
         "rows_left_out": sum(left_out.values()),
+        "xpert_from_clinic": from_clinic,
         "left_out_by_reason": {FILTER_REASONS[key]: count for key, count in left_out.items()},
         "date_problems": prepared["problems"][:MAX_REPORTED_PROBLEMS],
         "date_problems_count": len(prepared["problems"]),
@@ -754,8 +758,8 @@ def process_raw_tblis_upload(self, filepath, user_id=None, source_filename=None,
 
     try:
         with transaction.atomic(), history.source(f"TB-LIS upload: {source_filename}"):
-            result = _merge_tblis_rows(self, kept_rows, prepared["columns"], user_id, source_filename, prepared["rows"])
-            result["follow_up_count"] = _save_follow_up(prepared["rows"], result.get("upload_batch_id"))
+            result = _merge_tblis_rows(self, kept_rows, prepared["columns"], user_id, source_filename, prepared["rows"], detected)
+            result["follow_up_count"] = _save_follow_up(prepared["rows"], result.get("upload_batch_id"), detected)
             if dry_run:
                 raise _PreviewRollback(result)
     except _PreviewRollback as preview:
@@ -766,11 +770,11 @@ def process_raw_tblis_upload(self, filepath, user_id=None, source_filename=None,
     return result
 
 
-def _save_follow_up(rows, batch_id):
+def _save_follow_up(rows, batch_id, detected=frozenset()):
     """Replace the follow-up list with this upload's rows. Only what the page shows is kept."""
     TblisFollowUp.objects.all().delete()
     records = []
-    for row, reason in follow_up_rows(rows):
+    for row, reason in follow_up_rows(rows, detected):
         if row.get("labno"):
             records.append(TblisFollowUp(
                 labno=row["labno"], reason=reason, upload_batch_id=batch_id,
@@ -783,11 +787,11 @@ def _save_follow_up(rows, batch_id):
     return len(records)
 
 
-def _save_left_out(rows, upload_batch):
+def _save_left_out(rows, upload_batch, detected=frozenset()):
     """The lab numbers this file rejects. One it also has an accepted row for isn't rejected."""
     accepted, rejected = set(), {}
     for row in rows:
-        reason = filter_reason(row)
+        reason = filter_reason(row, detected)
         if not row.get("labno"):
             continue
         if reason:
@@ -811,7 +815,7 @@ def _record_values(record):
     return values
 
 
-def _merge_tblis_rows(task, rows, columns, user_id, source_filename, file_rows):
+def _merge_tblis_rows(task, rows, columns, user_id, source_filename, file_rows, detected=frozenset()):
     total = len(rows)
     processed = 0
     row_errors = []
@@ -830,7 +834,7 @@ def _merge_tblis_rows(task, rows, columns, user_id, source_filename, file_rows):
     set_aside_rows = 0
     EdcsNotInTblis.objects.all().delete()
     EdcsTblisMismatch.objects.all().delete()
-    _save_left_out(file_rows, upload_batch)
+    _save_left_out(file_rows, upload_batch, detected)
     merged_labs = set()
     # Verified Zonal Lab records, and those with an accepted lab check, are already clean:
     # the upload leaves them as they are and lists their rows (nanopore/study_lock.py)
@@ -900,8 +904,13 @@ def _merge_tblis_rows(task, rows, columns, user_id, source_filename, file_rows):
                         break
 
                 if is_ctrl_lab:
-                    # Apply TBLIS transformations on top of ZonalLaboratory data.
-                    sync_zonal_laboratory_to_edcs(z_lab, clean_row)
+                    # Apply TBLIS transformations on top of ZonalLaboratory data. A row used because
+                    # the Clinic Lab Xpert says MTB detected (TB-LIS has no GeneXpert) says so in the history.
+                    if used_clinic_xpert(clean_row, detected):
+                        with history.source(f"TB-LIS upload: {source_filename} (Xpert from Clinic Lab)"[:200]):
+                            sync_zonal_laboratory_to_edcs(z_lab, clean_row)
+                    else:
+                        sync_zonal_laboratory_to_edcs(z_lab, clean_row)
                     merged_labs.add(z_lab.pk)
                     raw_entry.is_merged = True
                     raw_entry.save(update_fields=['is_merged'])

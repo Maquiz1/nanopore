@@ -186,6 +186,46 @@ class UploadTaskTests(AccessTestBase):
         # MGIT first-line DST result date alone now counts as "performed"
         self.assertEqual(edcs.first_line_dst_performed_id, 1)
 
+    def clinic_xpert(self, detected=True):
+        from nanopore.models import ClinicLaboratory
+        from options.models import SampleNumber, XpertMTB
+        result = XpertMTB.objects.get_or_create(pk=2 if detected else 1, defaults={"name": "x", "value": 2 if detected else 1})[0]
+        ClinicLaboratory.objects.update_or_create(screening=self.screening, defaults={
+            "sample_received": self.yes, "afb_microscopy_conducted": self.yes, "xpert_mtb_rif_conducted": self.yes,
+            "number_received": SampleNumber.objects.get_or_create(value=1, defaults={"name": "1"})[0], "xpert_mtb": result})
+
+    def test_no_genexpert_in_tblis_uses_the_clinic_lab_xpert(self):
+        path = write_csv([[self.zonal.unique_lab_no, "Sputum", "Not Provided", "2025-04-23", "2025-04-25", "", "2"]])
+        try:
+            first = process_raw_tblis_upload.apply(args=[path, None, "test.csv"]).get()
+            self.assertEqual((first["updated"], first["xpert_from_clinic"]), (0, 0))  # no Clinic Lab Xpert yet
+            self.assertTrue(TblisFollowUp.objects.filter(labno=self.zonal.unique_lab_no).exists())
+            self.clinic_xpert(detected=True)
+            again = process_raw_tblis_upload.apply(args=[path, None, "test.csv"]).get()
+            self.assertEqual((again["updated"], again["xpert_from_clinic"]), (1, 1))
+            self.assertFalse(TblisFollowUp.objects.filter(labno=self.zonal.unique_lab_no).exists())
+            edcs = EdcsTblisZonal.objects.get(screening=self.screening)
+            self.assertEqual(str(edcs.date_sputum_received), "2025-04-23")
+            self.assertIn("Xpert from Clinic Lab", edcs.history.first().history_source)
+            from nanopore import tblis_status
+            self.assertTrue(tblis_status.status(self.zonal.unique_lab_no).used)
+        finally:
+            os.unlink(path)
+
+    def test_not_detected_in_tblis_is_never_overruled_but_flagged(self):
+        from reports.services.substudy_queries import QUERIES_BY_KEY, all_substudy_query
+        self.clinic_xpert(detected=True)
+        path = write_csv([[self.zonal.unique_lab_no, "Sputum", "MTB Not Detected", "2025-04-23", "", "", "1"]])
+        try:
+            result = process_raw_tblis_upload.apply(args=[path, None, "test.csv"]).get()
+        finally:
+            os.unlink(path)
+        self.assertEqual(result["updated"], 0)
+        admin = self.make_user("admin_xpert", [access.ADMIN])
+        Screening.objects.filter(pk=self.screening.pk).update(eligible=True)
+        flagged = all_substudy_query(admin, QUERIES_BY_KEY["xpert_differs"])
+        self.assertEqual(list(flagged.values_list("pk", flat=True)), [self.screening.pk])
+
     def test_verified_record_is_left_as_it_is_and_listed(self):
         from django.contrib.auth.models import User
         from nanopore.edcs_tblis_cards import card_queryset

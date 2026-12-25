@@ -166,6 +166,11 @@ function showMergeSummary(data) {
         }
         extraHtml += `</ul></div>`;
     }
+    if (data.xpert_from_clinic > 0) {
+        extraHtml += `<div class="alert alert-info mt-3 mb-0"><i class="fas fa-vial-circle-check"></i>
+            Used with the Clinic Lab Xpert: <strong>${data.xpert_from_clinic}</strong> rows have no GeneXpert (or specimen) in TB-LIS,
+            but the participant's Clinic Lab Xpert is MTB detected, so they were merged.</div>`;
+    }
     if (data.skipped_frozen_count > 0) {
         extraHtml += `<div class="alert alert-info mt-3 mb-0"><i class="fas fa-user-check"></i>
             Left as they are: <strong>${data.skipped_frozen_count}</strong> records are verified or have an accepted check, so their TB-LIS values were not applied.

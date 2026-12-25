@@ -48,6 +48,18 @@ class Status:
 NEVER_SEEN = Status()
 
 
+def clinic_xpert_detected(labnos=None):
+    """Dar es Salaam lab numbers whose Clinic Lab Xpert is MTB detected (Substudy 2): a TB-LIS row
+    for them with GeneXpert (or specimen) not recorded is used (tblis_file.FROM_CLINIC_XPERT)."""
+    from nanopore.edcs_tblis_cards import ctrl_q  # Dar es Salaam by PID, as the merge recognises them
+    from nanopore.models import ZonalLaboratory
+    from nanopore.substudy import SUBSTUDY_2, substudy_q
+    labs = ZonalLaboratory.objects.filter(ctrl_q()).filter(substudy_q(SUBSTUDY_2, "screening__clinic_laboratory__"))
+    if labnos is not None:
+        labs = labs.filter(unique_lab_no__in=labnos)
+    return frozenset(labs.exclude(unique_lab_no__isnull=True).values_list("unique_lab_no", flat=True))
+
+
 def statuses(labnos=None, isolate=False):
     """
     {lab number: Status}. labnos: a list or subquery (None: every lab number).
@@ -59,18 +71,19 @@ def statuses(labnos=None, isolate=False):
     if labnos is not None:
         raw, left_out = raw.filter(labno__in=labnos), left_out.filter(labno__in=labnos)
 
+    detected = frozenset() if isolate else clinic_xpert_detected(labnos)
     # (when, order, upload, accepted row, why not)
     seen = defaultdict(list)
     for pk, labno, batch, when, spectype, genexpert in raw.values_list(
         "pk", "labno", "upload_batch_id", "uploaded_at", "raw_data__spectype", "raw_data__peripheralres_genexpert",
     ):
-        row = {"spectype": str(spectype or ""), "peripheralres_genexpert": str(genexpert or "")}
+        row = {"spectype": str(spectype or ""), "peripheralres_genexpert": str(genexpert or ""), "labno": labno}
         if isolate:
             reason = "" if is_isolate(row) else "not_isolate"
         elif is_isolate(row):
             continue
         else:
-            reason = filter_reason(row) or ""
+            reason = filter_reason(row, detected) or ""
         seen[labno].append((when, pk, batch, None if reason else pk, reason))
     for pk, labno, batch, when, reason in left_out.values_list("pk", "labno", "upload_batch_id", "seen_at", "reason"):
         seen[labno].append((when, pk, batch, None, "not_isolate" if isolate else reason))
