@@ -334,3 +334,13 @@ class SampleNotReceivedTests(ZonalSectionsTests):
         ZonalLaboratory.objects.filter(pk=record.pk).update(culture_performed=1)
         page = self.reception(record, sputum_received=2, sputum_not_received_reason=self.lost.pk, reason_for_change="Wrong")
         self.assertIn("sputum_received", page.context["form"].errors)
+
+    def test_yes_saves_with_the_hidden_other_reason_empty(self):
+        # 1(c) is hidden when 1(a) = Yes: it is stored as "" (its column takes no null)
+        # as the browser sends it: the hidden 1(b) and 1(c) boxes come along, empty
+        hidden = {"sputum_not_received_reason": "", "sputum_not_received_other": ""}
+        self.reception(**self.full_reception(**hidden))
+        record = ZonalLaboratory.objects.get(screening=self.new)
+        self.assertEqual((record.sputum_received_id, record.sputum_not_received_other), (1, ""))
+        page = self.reception(record, **self.full_reception(sample_volume="5", reason_for_change="Measured again", **hidden))
+        self.assertEqual(page.status_code, 302)

@@ -45,6 +45,15 @@ def _empty(value):
     return value in (None, "") if not hasattr(value, "exists") else not value.exists()
 
 
+def _cleared(form_field):
+    """The empty answer of a hidden question: text questions are stored as "" (their column takes no null)."""
+    if isinstance(form_field, forms.ModelMultipleChoiceField):
+        return form_field.queryset.none()
+    if isinstance(form_field, forms.CharField):
+        return ""
+    return None
+
+
 class SectionForm(ReasonForChangeMixin, forms.ModelForm):
     section_key = None
     required = ()            # always required
@@ -86,7 +95,7 @@ class SectionForm(ReasonForChangeMixin, forms.ModelForm):
                     continue
                 if not opened:
                     form_field = self.fields[name]
-                    cleaned[name] = form_field.queryset.none() if isinstance(form_field, forms.ModelMultipleChoiceField) else None
+                    cleaned[name] = _cleared(form_field)
                     self.errors.pop(name, None)
                 elif name in self.required_when_shown and _empty(cleaned.get(name)) and name not in self.errors:
                     self.add_error(name, "Required.")
