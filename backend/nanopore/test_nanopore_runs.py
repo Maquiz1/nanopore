@@ -293,3 +293,42 @@ class FailedListButtonsTests(NanoporeFailedTabsTests):
         self.assertTrue(self.client.get(row["view"]).context["read_only"])
         self.client.force_login(self.make_user("stat_edit_nf", [access.STATISTICIAN], zones=[self.zone_a]))
         self.assertIsNone(self.client.get(self.url, {"tab": "before"}).context["rows"][0]["edit"])
+
+
+class NanoporeRunListTests(NanoporeRunsBase):
+    """Forms > Nanopore Runs: a list to find runs; they are still entered in the Zonal Lab."""
+
+    def setUp(self):
+        super().setUp()
+        self.failed_run = NanoporeRun.objects.create(zonal_lab=self.lab, run_date=date(2025, 11, 3), run_number="28/25",
+                                                     outcome=FAILED, nanopore_results=self.failed, failure_reason_id=self.low_dna)
+        self.passed_run = NanoporeRun.objects.create(zonal_lab=self.lab, run_date=date(2025, 11, 17), run_number="30/25",
+                                                     outcome=PASSED, nanopore_results=self.none_found)
+        self.other_zone = NanoporeRun.objects.create(zonal_lab=self.zonal_labs["B1"], run_date=date(2025, 11, 5),
+                                                     run_number="29/25", outcome=PASSED, nanopore_results=self.mtbc)
+        self.list_url = reverse("nanopore:nanopore-run-list")
+
+    def test_lists_the_users_runs_newest_first_with_attempt_and_link(self):
+        page = self.client.get(self.list_url)
+        self.assertEqual(page.status_code, 200)
+        runs = list(page.context["runs"])
+        self.assertEqual(runs, [self.passed_run, self.failed_run])  # the other zone's run is not shown
+        self.assertEqual([r.attempt for r in runs], [2, 1])
+        from nanopore.zonal_sections import by_section  # the section when the admin switch is on, else the full form
+        self.assertEqual(runs[0].open_url, self.url if by_section() else reverse("nanopore:zonal-laboratory-update", args=[self.lab.pk]))
+        self.assertContains(page, "Nanopore Runs")
+
+    def test_filters(self):
+        runs = self.client.get(self.list_url, {"outcome": FAILED}).context["runs"]
+        self.assertEqual(list(runs), [self.failed_run])
+        runs = self.client.get(self.list_url, {"result": self.none_found.pk}).context["runs"]
+        self.assertEqual(list(runs), [self.passed_run])
+        runs = self.client.get(self.list_url, {"pid": self.lab.unique_lab_no}).context["runs"]
+        self.assertEqual(len(runs), 2)
+
+    def test_needs_zonal_lab_access(self):
+        self.client.force_login(self.make_user("nobody_runs", sites=[self.a1]))
+        self.assertNotEqual(self.client.get(self.list_url).status_code, 200)
+
+    def test_sidebar_link(self):
+        self.assertContains(self.client.get(reverse("nanopore:zonal-laboratory-list")), self.list_url)

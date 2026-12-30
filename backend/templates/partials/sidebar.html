@@ -54,6 +54,9 @@
                 {% if access.view.regimen %}
                 <a href="{% url 'nanopore:regimen-list' %}"><i class="fas fa-pills"></i><span>Regimen Changes</span></a>
                 {% endif %}
+                {% if access.view.zonal_lab %}
+                <a href="{% url 'nanopore:nanopore-run-list' %}"><i class="fas fa-dna"></i><span>Nanopore Runs</span></a>
+                {% endif %}
             </div>
         </div>
 

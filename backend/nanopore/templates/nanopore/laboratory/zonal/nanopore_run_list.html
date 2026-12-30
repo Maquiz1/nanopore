@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <a href="{% url 'dashboard:dashboard' %}" class="btn btn-secondary">⬅ Back to Dashboard</a>
+        <h2>Nanopore Runs</h2>
+    </div>
+
+    <p class="text-muted">
+        Every Nanopore sequencing run, newest first. Runs are entered in each participant's Zonal Laboratory form
+        (section 7, Nanopore sequencing): click Open to add or edit them.
+    </p>
+
+    <form method="get" class="row g-3 mb-4">
+        {% if zones|length > 1 %}
+        <div class="col-md-2">
+            <label for="zone" class="form-label">Zone</label>
+            <select name="zone" id="zone" class="form-select">
+                <option value="">All Zones</option>
+                {% for z in zones %}
+                <option value="{{ z.id }}" {% if request.GET.zone == z.id|stringformat:"s" %}selected{% endif %}>{{ z.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+        <div class="col-md-3">
+            <label for="site" class="form-label">Site</label>
+            <select name="site" id="site" class="form-select">
+                <option value="">All Sites</option>
+                {% for s in sites %}
+                <option value="{{ s.id }}" {% if request.GET.site == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label for="pid" class="form-label">PID or lab number</label>
+            <input type="text" name="pid" id="pid" value="{{ request.GET.pid }}" class="form-control" placeholder="Enter PID or lab number">
+        </div>
+        <div class="col-md-2">
+            <label for="outcome" class="form-label">Run</label>
+            <select name="outcome" id="outcome" class="form-select">
+                <option value="">Passed and failed</option>
+                {% for value, label in outcomes %}
+                <option value="{{ value }}" {% if request.GET.outcome == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label for="result" class="form-label">Result</label>
+            <select name="result" id="result" class="form-select">
+                <option value="">All results</option>
+                {% for r in results %}
+                <option value="{{ r.pk }}" {% if request.GET.result == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-12 text-end">
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <a href="{{ request.path }}" class="btn btn-secondary">Reset</a>
+        </div>
+    </form>
+
+    <p class="small text-muted mb-2">{{ total }} run{{ total|pluralize }}</p>
+
+    <div class="table-responsive">
+        <table class="table table-striped table-bordered align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>PID</th>
+                    <th>Lab number</th>
+                    <th>Site</th>
+                    <th>Run</th>
+                    <th>Run number</th>
+                    <th>Run date</th>
+                    <th>Result</th>
+                    <th>Passed / failed</th>
+                    <th>Why it failed</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for run in runs %}
+                <tr>
+                    <td>{{ run.zonal_lab.screening.pid }}</td>
+                    <td>{{ run.zonal_lab.unique_lab_no|default:"-" }}</td>
+                    <td>{{ run.zonal_lab.screening.site.name }}</td>
+                    <td>{{ run.attempt }}</td>
+                    <td>{{ run.run_number|default:"-" }}</td>
+                    <td>{{ run.run_date|date:"M d, Y" }}</td>
+                    <td>{{ run.nanopore_results|default:"-" }}</td>
+                    <td>
+                        {% if run.outcome == "failed" %}<span class="badge bg-danger">Failed</span>
+                        {% else %}<span class="badge bg-success">Passed</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if run.failure_reason %}{{ run.failure_reason }}{% if run.failure_other %}: {{ run.failure_other }}{% endif %}{% else %}-{% endif %}
+                    </td>
+                    <td class="text-nowrap">
+                        <a href="{{ run.open_url }}" class="btn btn-sm btn-primary">Open</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="10" class="text-center">No Nanopore runs found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% include "partials/pagination.html" %}
+</div>
+{% endblock %}
